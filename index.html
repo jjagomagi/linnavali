@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="et"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Linnaväli · Joonista oma liin · Jaan Jagomägi</title>
+<meta name="claude:search" content="Jaan Jagomägi magistritööl Linnaväli põhinev interaktiivne Tallinna kaart, kus saab hiirega joonistada metroo-, kergmetroo-, kiirtrammi-, trammi- või kiirbussiliini. Tööriist arvutab kohe linnavälja potentsiaali muutuse, 30 minuti sees ühendatud inimesed, jaamade haardeala, ehitus- ja hoolduskulu ning kasu ja kulu suhte. Tume kaart oranžide liinidega ja tulemuste paneel.">
+<link href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/400.css" rel="stylesheet"><link href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/700.css" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0E1116;--pn:#161B22;--ink:#E6E7E8;--mu:#9AA3AF;--or:#F26B21;--ln:#2A313B}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+button,select{font:inherit;color:inherit}
+</style></head><body>
+<style>
+.app{display:grid;grid-template-columns:minmax(0,1fr) 380px;height:100vh}
+
+#wrap{position:relative;overflow:hidden;background:#0B0E13}
+#map{width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+.hint{position:absolute;left:16px;top:14px;right:16px;pointer-events:none}
+.hint h1{margin:0;font-size:30px;line-height:1.05;font-weight:700}
+.hint p{margin:6px 0 0;color:var(--mu);max-width:560px}
+.leg{position:absolute;left:16px;bottom:14px;color:var(--mu);font-size:13px;display:flex;gap:14px;flex-wrap:wrap;pointer-events:none}
+.leg i{display:inline-block;width:22px;height:4px;vertical-align:middle;margin-right:6px;border-radius:2px}
+#busy{position:absolute;right:16px;top:16px;background:var(--or);color:#fff;padding:6px 12px;border-radius:20px;font-weight:600;display:none}
+aside{background:var(--pn);padding:18px 18px 28px;overflow-y:auto;border-left:1px solid var(--ln)}
+aside h2{font-size:13px;color:var(--mu);font-weight:600;margin:18px 0 8px}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.modes button{min-height:44px;border:1px solid var(--ln);background:transparent;border-radius:8px;text-align:left;padding:6px 10px;cursor:pointer}
+.modes button b{display:block;font-weight:600}.modes button span{font-size:12px;color:var(--mu)}
+.modes button[aria-pressed=true]{border-color:var(--or);background:#F26B2122}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.row button{min-height:40px;padding:6px 12px;border-radius:8px;border:1px solid var(--ln);background:#1D232C;cursor:pointer}
+.row button.pri{background:var(--or);border-color:var(--or);color:#fff;font-weight:600}
+button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
+#lines{list-style:none;margin:0;padding:0}
+#lines li{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--ln);font-size:14px}
+#lines li i{width:14px;height:14px;border-radius:50%;flex:none}
+#lines li span{flex:1}#lines li button{border:0;background:none;color:var(--mu);cursor:pointer;min-height:32px}
+.vts{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}.vts button{min-height:52px;border:1px solid var(--ln);background:transparent;border-radius:8px;cursor:pointer;padding:4px 2px;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:3px}.vts svg{width:40px;height:14px}.vts button[aria-pressed=true]{border-color:var(--or);background:#F26B2122}
+.lg{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;font-size:12.5px;color:var(--ink)}.lg .lgh{grid-column:1/-1;color:var(--mu);margin-top:6px}.lg i{display:inline-block;width:22px;height:10px;vertical-align:middle;margin-right:7px;border-radius:2px}.lg svg{width:30px;height:12px;vertical-align:middle;margin-right:6px}
+.pop{position:absolute;left:16px;bottom:14px;max-height:calc(100% - 28px);overflow:auto;background:#0E1116f2!important;display:flex;flex-direction:column;gap:8px;max-width:390px;background:#0E1116d9;border:1px solid var(--ln);border-radius:12px;padding:10px 16px 10px 10px;pointer-events:none}.pop b{font-size:28px;line-height:1;font-weight:700;color:var(--ink)}.pop .pc{font-size:28px;font-weight:700;color:var(--or);margin-left:6px}.pop small{display:block;color:var(--mu);font-size:12px;margin-top:3px}.prw{margin-bottom:4px}.pt{font-size:13px;font-weight:600;color:var(--ink);margin-bottom:4px}.pn{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:12px;color:var(--mu);margin-top:5px}.pn i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px}.pop .pn b{color:var(--ink);font-size:13px;line-height:1.4}.pop .pnt b{font-size:15px}.pnn,.pnn b{color:var(--or)!important}.pnt b{font-size:14px}.pf{font-size:11px;color:var(--mu)}
+.tabs{display:flex;gap:4px;margin-bottom:6px;pointer-events:auto}.tabs button{border:1px solid var(--ln);background:transparent;border-radius:8px;padding:4px 12px;cursor:pointer;font-size:12px;min-height:30px}.tabs button[aria-pressed=true]{border-color:var(--or);color:var(--or)}
+.ab{display:grid;grid-template-columns:110px 1fr 62px;align-items:center;gap:6px;margin:5px 0;font-size:12px}.al{color:var(--ink)}.at{background:#1D232C;border-radius:4px;height:20px}.ar{height:20px;border-radius:4px;display:flex;align-items:center;justify-content:flex-end;padding-right:5px;transition:width .3s}.ar span{color:#0E1116;font-weight:700;font-size:11px}.as{text-align:right;color:var(--mu)}.as.em{color:var(--or);font-weight:700}.ak{font-size:13px;margin-top:6px;color:var(--ink)}.ak b{color:var(--or);font-size:16px}
+.gg{display:flex;align-items:center;gap:8px;margin:2px 0 8px;border-bottom:1px solid var(--ln);padding-bottom:8px}.gg svg{flex:none}.ggt{min-width:0}
+.imp{display:flex;gap:12px;align-items:center;margin:4px 0 8px}.bigd{font-size:34px;font-weight:800;color:var(--or);line-height:1}.sub{font-size:12px;color:var(--ink);margin-top:4px}.sub2{font-size:13px;color:var(--mu);margin-top:6px}.pop .sub2 b{color:var(--ink);font-size:15px}.pop .sub b{font-size:12px;color:var(--ink)}.line{display:grid;grid-template-columns:1fr auto;gap:0 8px;font-size:12px;color:var(--mu);border-top:1px solid var(--ln);padding:6px 0}.pop .line b{color:var(--or);font-size:16px}.line em{grid-column:1/-1;font-style:normal;font-size:11px}
+.cmpb{margin:6px 0 8px}.cmpt{font-size:11px;color:var(--mu);margin-bottom:3px}.cr{display:grid;grid-template-columns:118px 1fr 78px;gap:6px;align-items:center;font-size:11.5px;margin:2px 0}.cr span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cbar{height:9px;background:#1D232C;border-radius:3px}.cbar div{height:9px;border-radius:3px;transition:width .4s}.pop .cr b{font-size:11.5px;text-align:right}
+.kgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.kc{background:#161B22;border:1px solid var(--ln);border-radius:10px;padding:10px}.kb{font-size:26px;font-weight:800;color:var(--or);line-height:1.05}.kl{font-size:12px;color:var(--ink);margin-top:4px}.ks{font-size:11px;color:var(--mu);margin-top:4px}
+.crowd{display:flex;flex-wrap:wrap;gap:1px;margin-top:6px;max-width:330px}.pi{width:12px;height:12px}
+.pop .pr{display:flex;gap:10px;align-items:center}.pop svg{flex:none}.pop .ef em{font-style:normal;color:var(--or);font-weight:600}
+.vleg{position:absolute;right:16px;bottom:14px;background:#0E1116e6;border:1px solid var(--ln);border-radius:12px;padding:9px 13px;font-size:12px;color:var(--mu);pointer-events:none;max-width:300px}.vleg b{color:var(--ink)}.vleg span{display:inline-block;margin:4px 12px 0 0;color:var(--ink)}.vleg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:middle}
+.race{display:none;position:absolute;left:16px;bottom:14px;width:400px;background:#0E1116f0;border:1px solid var(--or);border-radius:12px;padding:10px 14px;font-size:12px}.race .rh{font-size:14px;font-weight:700;margin-bottom:6px;display:flex;align-items:center;gap:8px}.race .rh b{color:var(--or)}.race .rh button{margin-left:auto;background:none;border:0;color:var(--mu);cursor:pointer;font-size:16px}.rr{display:grid;grid-template-columns:20px 1fr 1.1fr 52px;gap:6px;align-items:center;margin:4px 0}.rr i{width:10px;height:10px;border-radius:50%}.rr .rn{font-weight:600}.rr .ra{color:var(--mu)}.rr b{text-align:right}.rr.fin b{color:var(--or)}.rb{grid-column:2/-1;height:5px;background:#1D232C;border-radius:3px;position:relative}.rb>div:first-child{height:5px;border-radius:3px}.rt{position:absolute;top:-3px;width:2px;height:11px;background:#fff8}
+.phase{position:absolute;left:50%;top:22%;transform:translateX(-50%);background:#0E1116e6;border:1px solid var(--or);color:var(--ink);padding:10px 18px;border-radius:12px;font-size:18px;font-weight:700;pointer-events:none;opacity:0;transition:opacity .4s;white-space:nowrap}
+.mb{position:absolute;right:14px;top:40px;display:flex;flex-direction:column;gap:4px;background:#0E1116e8;border:1px solid var(--ln);border-radius:12px;padding:8px;width:190px}.mbr{display:flex;gap:4px}.mbl{font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--mu);margin:6px 2px 0}.mb button{flex:1;text-align:left;background:transparent;border:1px solid transparent;border-radius:8px;padding:6px 8px;font-size:12.5px;cursor:pointer;color:var(--ink);white-space:nowrap}.mb button:hover{background:#1D232C}.mb .ib{flex:none;border-color:var(--ln)}.mb .ib+.ib{flex:1;text-align:center}.tg i{display:inline-block;width:26px;height:14px;border-radius:8px;background:#2A313B;margin-right:8px;vertical-align:-2px;position:relative}.tg i:after{content:'';position:absolute;left:2px;top:2px;width:10px;height:10px;border-radius:50%;background:#9AA3AF;transition:left .15s}.tg[aria-pressed=true] i{background:var(--or)}.tg[aria-pressed=true] i:after{left:14px;background:#fff}.mb .cb{border-color:var(--ln)}.mb #qmr button{text-align:center;padding:5px 4px;font-size:11.5px}.mb #qmr button[aria-pressed=true]{border-color:var(--or);color:var(--or)}.mb #tunr button{text-align:center;padding:5px 4px;font-size:11.5px}.mb #tunr button[aria-pressed=true]{border-color:var(--or);color:var(--or)}.mb .add{background:var(--or);border-color:var(--or);color:#fff;font-weight:700;text-align:center}.mb .add:hover{background:#ff7d36}.mb .tg,.mb .tg[aria-pressed=true]{border-color:transparent;color:var(--ink)}.mb .cb.on{border-color:var(--or);color:var(--or)}.clr{background:#0E1116e6;color:var(--ink);border:1px solid var(--ln);border-radius:10px;padding:9px 14px;font-weight:600;cursor:pointer}.clr:hover{border-color:var(--or)}#vmap[aria-pressed=true],#bmap[aria-pressed=true],#blmap[aria-pressed=true]{border-color:var(--or);color:var(--or)}
+.gobtn{position:absolute;left:62%;white-space:nowrap;top:50%;transform:translate(-50%,-50%);background:var(--or);color:#fff;border:0;border-radius:14px;padding:16px 28px;font-size:22px;font-weight:700;cursor:pointer;box-shadow:0 10px 40px #0009}.gobtn small{display:block;font-size:13px;font-weight:400;opacity:.9;margin-top:2px}
+.foot{position:absolute;right:14px;bottom:10px;color:var(--mu);font-size:12px;pointer-events:none;text-align:right}
+#extb[aria-pressed=true]{border-color:#5AE66E;background:#5AE66E22}
+.kpi{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kpi div{background:#0F141A;border-radius:10px;padding:10px 12px}
+.kpi b{display:block;font-size:24px;line-height:1.15;font-weight:700}
+.kpi b.o{color:var(--or)}.kpi small{color:var(--mu);font-size:12px;display:block}
+.note{color:var(--mu);font-size:12px;margin-top:14px}
+</style>
+<div class="app">
+<div id="wrap"><canvas id="map"></canvas>
+<div class="hint"><h1>Joonista oma liin</h1><div style="color:var(--or);font-weight:600;margin-top:4px">Jaan Jagomägi · Linnaväli, magistritöö</div><p id="tip">Kaardil on tänase ühistranspordi potentsiaal. Vajuta „Arvuta potentsiaal“: kõigepealt lisandub uus võrk, siis viimane miil (toitebuss, ratas, P+R). Oma liini joonistamiseks klõpsa jaamad järjest. Jaama saab lohistada; jaamale klõpsates saad liini jätkata või haru teha. Trammi valides ja trammipeatusele klõpsates pikendad trammiliini. Topeltklõps lõpetab liini. Lohista kaarti, keri suumimiseks.</p><div class="scn" id="scn"></div></div>
+<div id="phase" class="phase"></div><div id="vleg" class="vleg"></div><div id="race" class="race"><button id="rstop" class="rback">← Tagasi</button><div id="racein"></div></div><div id="dsheet" class="dsheet"><div class="dsr" id="dmodes"></div><div class="dsr" id="dvts"></div><div class="dsr"><button id="dundo">↶ Tagasi</button><button id="dcx">✕ Tühista</button><button id="dok" class="dok">✓ Valmis</button></div><div class="dtip">Puuduta kaardil jaamad järjest</div></div><button id="exitb" class="exitb">✕ Välju</button><button id="mbt" class="fab">☰ Valikud</button><button id="fabadd" class="fab fabadd">＋ Liin</button><div id="mb" class="mb">
+<div class="mbr"><button id="fsb" class="ib" title="Täisekraan">⛶</button><button id="clear" class="ib" title="Puhasta töölaud">✕ Puhasta</button></div>
+<div class="mbr"><button id="addl" class="cb add">＋ Lisa liin</button></div><div class="mbr" id="drawrow" style="display:none"><button id="okl" class="cb add">✓ Lõpeta liin</button><button id="cxl" class="ib">✕</button></div>
+<div class="mbl">Kaardil</div>
+<div class="mbr"><button id="vmap" class="tg" aria-pressed="true"><i></i>Liikuvad sõidukid</button></div>
+<div class="mbr"><button id="bmap" class="tg" aria-pressed="false"><i></i>Bussid</button></div>
+<div class="mbl">Stsenaarium</div>
+<div class="mbr"><button id="feedb" class="tg" aria-pressed="false" title="Jaama jõuab ka toitebussiga (kuni 3,5 km), jalgrattaga (kuni 4 km) või autoga liini otsa P+R parklasse (kuni 8 km)"><i></i>Viimane miil<small style="display:block;margin-left:34px;color:var(--mu);font-size:10.5px">toitebuss, ratas, P+R</small></button></div>
+<div class="mbr"><button id="gateb" class="tg" aria-pressed="false" title="Lennujaam 3,9 mln ja Vanasadam 7 mln reisijat aastas lisanduvad sihtkohtadena"><i></i>Lennujaam ja sadam<small style="display:block;margin-left:34px;color:var(--mu);font-size:10.5px">reisijad + lennukid, laevad</small></button></div>
+<div class="mbl">Väli arvutatakse</div><div class="mbr" id="qmr"><button class="cb" data-q="hoone" aria-pressed="true">hoonete mahust</button><button class="cb" data-q="inim" aria-pressed="false">inimestest</button></div>
+<div class="mbl">Talsinki tunnel</div><div class="mbr" id="tunr"><button class="cb" data-k="" aria-pressed="true">Ei</button><button class="cb" data-k="ylem" aria-pressed="false">Ülemiste</button><button class="cb" data-k="kesk" aria-pressed="false">Kesklinn</button></div>
+<div class="mbl mbpre">Valmislahendused</div><div class="mbr mbpre" id="mpres"></div>
+<div class="mbl">Võrdlus tipptunnil</div>
+<div class="mbr"><button id="rbtn" class="cb">▶ Kärberi → TTÜ</button></div>
+<div class="mbr"><button id="rbtn2" class="cb">▶ Ülemiste → Stroomi</button></div>
+<button id="mbdone" class="mbdone">✓ Valmis</button></div><button id="go" class="gobtn">▶ Arvuta potentsiaal<small>käivita uuesti</small></button><svg width="0" height="0" style="position:absolute"><symbol id="pp" viewBox="0 0 24 24"><circle cx="12" cy="4.6" r="3.4"/><path d="M6.8 10.2q0-1.8 1.8-1.8h6.8q1.8 0 1.8 1.8v6.3h-2.4v7h-5.6v-7H6.8z"/></symbol></svg><div class="pop" id="pop"></div><div class="foot" style="bottom:auto;top:16px">Põhineb Jaan Jagomägi magistritööl „Linnaväli“ · +Arhitektid</div><div id="busy">Arvutan…</div>
+
+</div>
+<aside>
+<h2>Liini tüüp</h2>
+<div class="modes" id="modes"></div>
+<h2>Rööbastee asend <span style="font-weight:400">(automaatne: metroo kesklinnas tunnelis, mujal estakaadil)</span></h2>
+<div class="vts" id="vts"></div>
+<div class="row"><button id="undo">Võta jaam tagasi</button><button id="fin" class="pri">Lõpeta liin</button></div>
+<div class="row"><button id="go2" class="pri">▶ Arvuta potentsiaal</button><button id="reset">Tagasi tänasesse</button><button id="def" title="Kustutab salvestatud vaate ja liinid">Algseaded</button></div>
+<div class="row"><button id="extb" aria-pressed="false" style="flex:1">Pikenda trammiliini</button></div>
+<h2>Valmislahendused <span style="font-weight:400">(avamisel on kaardil tänane olukord ja ootel Metroogrupp 2024)</span></h2>
+<div class="row" id="pres"></div>
+<h2>Liinid</h2><ul id="lines"></ul>
+<h2>Tulemus võrreldes tänasega</h2>
+<div class="kpi" id="kpi"><div><b>…</b><small>laadin andmeid</small></div></div>
+<h2>Legend</h2>
+<div class="lg">
+<div class="lgh">Potentsiaal</div>
+<div style="grid-column:1/-1"><i style="background:linear-gradient(90deg,#30123b,#4686fb,#1ae4b6,#a2fc3c,#fabb39,#e4460a,#7a0403);width:120px"></i>ühistranspordi potentsiaal: madal → kõrge</div><div style="grid-column:1/-1">vaade „Kasv“: sama skaala, 0 → 35 %+ kasvu</div>
+<div><i style="background:rgba(150,165,185,.3)"></i>elanikud ja töökohad (200 m ruut)</div>
+<div class="lgh">Liinid</div>
+<div><i style="background:#F26B21;height:4px"></i>metroo</div><div><i style="background:#4FC3F7;height:4px"></i>kergmetroo</div>
+<div><i style="background:#E040FB;height:4px"></i>kiirtramm</div><div><i style="background:#5AE66E;height:4px"></i>tramm</div>
+<div><i style="background:#FFD54F;height:4px"></i>kiirbuss</div><div><i style="background:#B0BEC5;height:4px"></i>uus rongiliin</div>
+<div><i style="background:#8FA8FF;height:2px"></i>elektriraudtee täna</div><div><i style="background:#3FBF8F;height:2px"></i>trammivõrk täna</div><div><i style="background:#FFD54F;height:2px"></i>bussiliinid (sisse lülitatav)</div>
+<div class="lgh">Rööbastee asend</div>
+<div>__T__tunnel, jaam ruuduna</div><div>__K__kanal (süvend)</div><div>__E__estakaad (postidel)</div><div>__M__maapinnal</div>
+<div><i style="border-top:1.5px dashed #F26B21aa;height:0"></i>kesklinna piir (automaatne tunnel)</div><div><i style="border-top:2px solid #E6E7E8bb;height:0"></i>Harju maakond</div><div><i style="border-top:1px dashed #6B7482;height:0"></i>omavalitsuste piirid</div>
+<div class="lgh">Hooned</div>
+<div><i style="background:#CCD4E0"></i>elamu</div><div><i style="background:#F28C4D"></i>büroo</div><div><i style="background:#F2BF59"></i>teenus</div>
+<div><i style="background:#8C9EBF"></i>tööstus</div><div><i style="background:#8CD98C"></i>haridus</div><div><i style="background:#8C949E"></i>muu</div>
+</div>
+<h2>Kaart</h2>
+<div class="row" id="vms"><button data-m="pot" aria-pressed="true">Potentsiaal</button><button data-m="kasv" aria-pressed="false">Kasv tänasega võrreldes</button><button data-m="rahv" aria-pressed="false">Rahvastik</button><button data-m="flow" aria-pressed="false">Väli voolab</button></div>
+<div class="row"><button id="vonb" aria-pressed="true">Liikuvad sõidukid: sees</button></div>
+<p class="note"><b style="color:var(--ink)">Autor: Jaan Jagomägi.</b> Arvutusmudel põhineb tema magistritööl „Linnaväli“ (EKA). Arvestatud on Tallinna ja naabervaldade elanikke, kokku umbes 620 000. Naabervaldade elanikud on hinnatud elamute mahu järgi. Kiirarvutus 500 m ruudustikul, alusena tänased sõiduplaanid (Tallinn, Harjumaa, Elron, tipptund 7:30–8:30). Väli = kõigi hoonete kubatuur × e^(−sõiduaeg/15 min). Kulud on hinnangulised ühikhinnad ja kasu sisaldab kaudset kasu kordajaga, mis on kalibreeritud täismudeli järgi. Täpse tulemuse annab täismudel.</p>
+</aside></div>
+<script>
+{
+const MODES={
+ metroo:{n:'Metroo',d:'4 min tagant, 41 km/h',v:41,hw:4,ct:90,co:25,om:1.3,r:1000,c:'#F26B21',dep:60},
+ kerg:{n:'Kergmetroo',d:'juhita, iga 2 min, madalad jaamad',v:40,hw:2,pen:1,ct:70,co:25,om:0.9,r:1000,c:'#4FC3F7',dep:40},
+ kiirtramm:{n:'Kiirtramm',d:'ilma tunnelita, oma rajal',v:24,hw:6,ct:20,co:20,om:0.6,r:600,c:'#E040FB',dep:30},
+ tramm:{n:'Tramm',d:'tänaval, sagedased peatused',v:17,hw:7,ct:15,co:15,om:0.6,r:600,c:'#5AE66E',dep:30},
+ buss:{n:'Kiirbuss',d:'oma rajal',v:20,hw:6,ct:5,co:5,om:0.4,r:600,c:'#FFD54F',dep:5},
+ rong:{n:'Rong',d:'olemasoleval raudteel',v:40,hw:10,ct:4,co:4,om:0.6,r:1000,c:'#B0BEC5',dep:30}};
+const ICON={auto:'<svg viewBox="0 0 40 14"><path d="M2 7h14" stroke="#F26B21" stroke-width="3" stroke-dasharray="4 3"/><path d="M22 7h16" stroke="#F26B21" stroke-width="3"/></svg>',
+tunnel:'<svg viewBox="0 0 40 14"><path d="M2 7h36" stroke="#F26B2140" stroke-width="10"/><path d="M2 7h36" stroke="#F26B21" stroke-width="2.5" stroke-dasharray="6 4"/></svg>',
+kanal:'<svg viewBox="0 0 40 14"><path d="M2 7h36" stroke="#05080C" stroke-width="10"/><path d="M2 2.5h36M2 11.5h36" stroke="#C9CED6" stroke-width="1"/><path d="M2 7h36" stroke="#F26B21" stroke-width="3"/></svg>',
+estakaad:'<svg viewBox="0 0 40 14"><path d="M5 10h36" stroke="#000a" stroke-width="5"/><path d="M8 6l3 6M20 6l3 6M32 6l3 6" stroke="#05080C" stroke-width="2"/><path d="M2 6h36" stroke="#F26B21" stroke-width="4.5"/><path d="M8 3.5v5M20 3.5v5M32 3.5v5" stroke="#0E1116" stroke-width="1.2"/></svg>',
+maa:'<svg viewBox="0 0 40 14"><path d="M2 7h36" stroke="#F26B21" stroke-width="4"/></svg>'};
+const PATHS={"D1": [[538208, 6590914], [538206, 6590915], [538203, 6590919], [538199, 6590925], [538193, 6590933], [538185, 6590942], [538176, 6590953], [538166, 6590967], [538154, 6590982], [538143, 6590997], [538134, 6591012], [538126, 6591026], [538120, 6591040], [538115, 6591053], [538111, 6591066], [538109, 6591079], [538108, 6591092], [538109, 6591108], [538112, 6591127], [538116, 6591150], [538122, 6591177], [538130, 6591206], [538139, 6591240], [538150, 6591276], [538163, 6591317], [538177, 6591353], [538192, 6591386], [538208, 6591416], [538225, 6591442], [538243, 6591465], [538262, 6591484], [538283, 6591500], [538304, 6591512], [538328, 6591520], [538355, 6591524], [538386, 6591524], [538419, 6591520], [538456, 6591512], [538495, 6591500], [538538, 6591483], [538584, 6591463], [538629, 6591440], [538674, 6591415], [538719, 6591389], [538763, 6591359], [538807, 6591328], [538851, 6591295], [538894, 6591259], [538937, 6591222], [538976, 6591188], [539012, 6591158], [539044, 6591132], [539072, 6591110], [539097, 6591091], [539118, 6591077], [539136, 6591066], [539150, 6591059], [539173, 6591051], [539205, 6591042], [539247, 6591031], [539297, 6591019], [539357, 6591006], [539426, 6590992], [539504, 6590976], [539591, 6590959], [539676, 6590946], [539758, 6590937], [539838, 6590932], [539915, 6590932], [539990, 6590935], [540062, 6590942], [540132, 6590954], [540199, 6590970], [540261, 6590982], [540317, 6590991], [540368, 6590998], [540413, 6591001], [540453, 6591001], [540487, 6590998], [540516, 6590992], [540540, 6590983], [540564, 6590971], [540588, 6590957], [540613, 6590940], [540638, 6590920], [540663, 6590898], [540689, 6590874], [540715, 6590847], [540741, 6590817], [540765, 6590790], [540786, 6590764], [540805, 6590741], [540821, 6590720], [540834, 6590700], [540844, 6590684], [540852, 6590669], [540857, 6590656], [540859, 6590638], [540859, 6590616], [540856, 6590589], [540850, 6590556], [540842, 6590520], [540831, 6590478], [540817, 6590431], [540801, 6590380], [540787, 6590331], [540775, 6590285], [540766, 6590241], [540759, 6590201], [540755, 6590162], [540753, 6590127], [540754, 6590094], [540757, 6590064], [540762, 6590034], [540769, 6590003], [540779, 6589973], [540791, 6589943], [540805, 6589913], [540822, 6589883], [540841, 6589853], [540862, 6589823], [540884, 6589793], [540908, 6589764], [540933, 6589735], [540959, 6589706], [540987, 6589678], [541016, 6589650], [541046, 6589622], [541078, 6589595], [541107, 6589569], [541133, 6589544], [541156, 6589521], [541176, 6589499], [541193, 6589479], [541208, 6589460], [541220, 6589443], [541228, 6589427], [541236, 6589409], [541243, 6589389], [541249, 6589366], [541255, 6589342], [541259, 6589316], [541262, 6589288], [541264, 6589257], [541266, 6589225], [541265, 6589194], [541263, 6589163], [541258, 6589134], [541252, 6589106], [541244, 6589079], [541233, 6589053], [541221, 6589029], [541206, 6589005], [541195, 6588985], [541186, 6588970], [541180, 6588958], [541178, 6588951], [541178, 6588947], [541181, 6588948], [541186, 6588952], [541195, 6588961], [541205, 6588969], [541216, 6588979], [541228, 6588988], [541240, 6588998], [541254, 6589007], [541269, 6589018], [541286, 6589028], [541303, 6589039], [541315, 6589046], [541322, 6589050], [541324, 6589050], [541321, 6589047], [541313, 6589040], [541300, 6589030], [541282, 6589016], [541259, 6588999], [541237, 6588982], [541216, 6588963], [541197, 6588945], [541178, 6588926], [541161, 6588906], [541144, 6588886], [541129, 6588866], [541115, 6588845], [541101, 6588822], [541089, 6588798], [541078, 6588772], [541068, 6588744], [541059, 6588715], [541052, 6588684], [541045, 6588651], [541039, 6588617], [541035, 6588583], [541033, 6588548], [541032, 6588514], [541033, 6588480], [541035, 6588445], [541039, 6588410], [541045, 6588376], [541052, 6588341], [541060, 6588306], [541070, 6588270], [541081, 6588234], [541093, 6588196], [541106, 6588158], [541121, 6588120], [541137, 6588081], [541154, 6588041], [541183, 6587993], [541224, 6587936], [541277, 6587871], [541341, 6587798], [541418, 6587716], [541506, 6587626], [541606, 6587527], [541718, 6587421], [541834, 6587323], [541953, 6587235], [542077, 6587157], [542204, 6587088], [542336, 6587029], [542471, 6586979], [542610, 6586939], [542753, 6586909], [542882, 6586887], [542997, 6586873], [543098, 6586869], [543185, 6586873], [543258, 6586885], [543317, 6586907], [543363, 6586937], [543394, 6586975], [543433, 6587015], [543480, 6587056], [543535, 6587099], [543599, 6587142], [543670, 6587188], [543749, 6587234], [543836, 6587282], [543931, 6587330], [544051, 6587376], [544196, 6587419], [544365, 6587458], [544559, 6587494], [544777, 6587526], [545020, 6587556], [545288, 6587582], [545581, 6587605], [545840, 6587646], [546064, 6587704], [546254, 6587780], [546411, 6587874], [546533, 6587985], [546620, 6588114], [546674, 6588261], [546694, 6588426], [546711, 6588570], [546726, 6588693], [546738, 6588796], [546748, 6588878], [546755, 6588940], [546760, 6588981], [546763, 6589002]], "Lennujaama liin": [[543226, 6589894], [543220, 6589879], [543208, 6589849], [543191, 6589805], [543168, 6589746], [543139, 6589673], [543104, 6589584], [543064, 6589481], [543017, 6589364], [542996, 6589257], [543001, 6589160], [543030, 6589075], [543085, 6589000], [543164, 6588937], [543269, 6588884], [543400, 6588841], [543555, 6588810], [543713, 6588752], [543873, 6588668], [544036, 6588558], [544200, 6588422], [544367, 6588259], [544537, 6588070], [544709, 6587855], [544883, 6587614], [545035, 6587403], [545165, 6587222], [545274, 6587071], [545361, 6586950], [545426, 6586860], [545470, 6586800], [545492, 6586770]]};
+const PRE={"Metroogrupp 2024": [["U1 unearter", "kerg", [["Laagna lõpp (P+R)", 552000, 6590550], ["Kärberi", 550896, 6590208], ["Mustakivi", 549179, 6589714], ["Linnamäe", 548258, 6589391], ["Smuuli", 546930, 6589185], ["Pallasti", 545305, 6588830], ["Gonsiori", 544100, 6588700], ["Viru", 542856, 6588952], ["Vabaduse väljak", 541700, 6588300], ["Kristiine", 541109, 6587851], ["Sõpruse/Tammsaare", 540700, 6587100], ["Sõpruse pst", 540100, 6586300], ["Mustamäe keskus", 539500, 6585500], ["Mustamäe (Sõpruse/Vilde)", 538700, 6584900], ["TTÜ", 537996, 6584192], ["Akadeemia tee", 537900, 6585100], ["Ehitajate tee", 537500, 6585800], ["Õismäe ring (lõuna)", 537000, 6586100], ["Õismäe ring (põhi)", 536500, 6586850], ["Rocca al Mare", 536925, 6587705], ["Kadaka", 538878, 6588160], ["Kristiine", 541109, 6587851]]], ["Lennujaama liin", "kerg", [["Sadam", 543226, 6589894], ["Viru", 542856, 6588952], ["Gonsiori", 544100, 6588700], ["Ülemiste", 545085, 6587362], ["Lennujaam", 545492, 6586770]]], ["D1", "rong", [["Kopli raudtee", 538208, 6590914], ["Paljassaare", 538982, 6591197], ["Pelguranna", 539879, 6590901], ["Kalamaja", 540741, 6590054], ["Balti jaam", 541189, 6588934], ["Kristiine", 541215, 6587902], ["Tondi", 542110, 6587047], ["Kitseküla", 543259, 6586813], ["Ülemiste", 545068, 6587554], ["Lasnamäe", 546606, 6587686], ["Pallasti", 546763, 6589002]]]], "KRT 2019 kiirtrammid": [["Sõle (Pelguranna–Kristiine)", "kiirtramm", [["Sõle 1", 540160, 6589302], ["Sõle 2", 539882, 6589817], ["Sõle 3", 540114, 6589432], ["Sõle 4", 540412, 6588928], ["Sõle 5", 540540, 6588467], ["Sõle 6", 540613, 6588161], ["Sõle 7", 541109, 6587851]]], ["Õismäe–Tabasalu", "kiirtramm", [["Õismäe–Tabasalu 1", 531331, 6588089], ["Õismäe–Tabasalu 2", 531873, 6588023], ["Õismäe–Tabasalu 3", 532415, 6587956], ["Õismäe–Tabasalu 4", 532958, 6587889], ["Õismäe–Tabasalu 5", 533500, 6587822], ["Õismäe–Tabasalu 6", 534042, 6587755], ["Õismäe–Tabasalu 7", 534585, 6587688], ["Õismäe–Tabasalu 8", 535127, 6587621], ["Õismäe–Tabasalu 9", 535669, 6587554], ["Õismäe–Tabasalu 10", 536212, 6587487], ["Õismäe–Tabasalu 11", 536667, 6587392], ["Õismäe–Tabasalu 12", 536835, 6587331], ["Õismäe–Tabasalu 13", 537365, 6587467], ["Õismäe–Tabasalu 14", 537894, 6587602], ["Õismäe–Tabasalu 15", 538424, 6587737], ["Õismäe–Tabasalu 16", 538953, 6587872], ["Õismäe–Tabasalu 17", 539483, 6588008], ["Õismäe–Tabasalu 18", 540012, 6588143], ["Õismäe–Tabasalu 19", 540466, 6588446], ["Õismäe–Tabasalu 20", 540921, 6588749], ["Õismäe–Tabasalu 21", 541376, 6589052], ["Õismäe–Tabasalu 22", 541830, 6589356]]], ["Viimsi", "kiirtramm", [["Viimsi 1", 547441, 6596690], ["Viimsi 2", 547428, 6596131], ["Viimsi 3", 547415, 6595572], ["Viimsi 4", 547402, 6595013], ["Viimsi 5", 547389, 6594454], ["Viimsi 6", 547376, 6593895], ["Viimsi 7", 547363, 6593335], ["Viimsi 8", 547350, 6592776], ["Viimsi 9", 547088, 6592306], ["Viimsi 10", 546745, 6591864], ["Viimsi 11", 546402, 6591422], ["Viimsi 12", 546060, 6590980], ["Viimsi 13", 545717, 6590537], ["Viimsi 14", 545374, 6590095], ["Viimsi 15", 544990, 6589718], ["Viimsi 16", 544447, 6589585], ["Viimsi 17", 543904, 6589452]]], ["Mustamäe (Sõpruse–Liivalaia)", "kiirtramm", [["Mustamäe 1", 537996, 6584192], ["Mustamäe 2", 538263, 6584672], ["Mustamäe 3", 538686, 6585040], ["Mustamäe 4", 539055, 6585468], ["Mustamäe 5", 539425, 6585896], ["Mustamäe 6", 539794, 6586325], ["Mustamäe 7", 540163, 6586753], ["Mustamäe 8", 540532, 6587182], ["Mustamäe 9", 540901, 6587610], ["Mustamäe 10", 541175, 6587612], ["Mustamäe 11", 541326, 6587067], ["Mustamäe 12", 541476, 6586522], ["Mustamäe 13", 541635, 6586030], ["Mustamäe 14", 541938, 6586507], ["Mustamäe 15", 542242, 6586984], ["Mustamäe 16", 542545, 6587461], ["Mustamäe 17", 542849, 6587939], ["Mustamäe 18", 543152, 6588416]]], ["Laagna", "kiirtramm", [["Laagna 1", 549181, 6589706], ["Laagna 2", 548668, 6589528], ["Laagna 3", 548155, 6589351], ["Laagna 4", 547642, 6589173], ["Laagna 5", 547129, 6588996], ["Laagna 6", 546593, 6588932], ["Laagna 7", 546052, 6588889], ["Laagna 8", 545510, 6588846], ["Laagna 9", 544978, 6588751], ["Laagna 10", 544450, 6588625], ["Laagna 11", 543921, 6588667], ["Laagna 12", 543700, 6588949], ["Laagna 13", 543904, 6589452]]]], "U2 ettepanek": [["U2", "metroo", [["Kopli", 538057, 6591555], ["Pelguranna", 539600, 6589700], ["Telliskivi", 541493, 6589521], ["Balti jaam", 541830, 6589356], ["Vanalinn", 542292, 6589053], ["Viru", 542856, 6588952], ["Kadriorg", 545103, 6589746], ["Loopealse", 547456, 6590767], ["Katleri", 548475, 6590675], ["Kuristiku", 549575, 6590800]]]], "Peetri tramm (Rae vald)": [["Peetri tramm", "tramm", [["Lennujaam", 545395, 6586965], ["Mõigu", 546460, 6585626], ["Peetri põhi", 546383, 6584901], ["Peetri keskus", 546225, 6584364], ["Peetri lõuna", 545973, 6583614]]]], "Viimsi tramm": [["Viimsi tramm", "tramm", [["Kadriorg", 544500, 6589238], ["Russalka", 544961, 6589864], ["Maarjamäe", 545773, 6590742], ["Pirita", 547255, 6592488], ["Merivälja", 547370, 6594662], ["Miiduranna", 547184, 6595885], ["Haabneeme", 546516, 6597269]]]], "Tabasalu tramm (Paldiski mnt)": [["Tabasalu tramm", "tramm", [["Balti jaam", 541830, 6589356], ["Hipodroom", 540352, 6588431], ["Mustjõe", 538989, 6588550], ["Haabersti", 536666, 6588081], ["Kakumäe tee", 534902, 6588566], ["Vääna tee", 533200, 6588495], ["Tabasalu", 531388, 6588034]]]], "Pelguranna tramm (linna plaan)": [["Pelguranna tramm", "tramm", [["Krulli", 540902, 6590130], ["Ristiku", 540392, 6590013], ["Putukaväil", 539877, 6590453], ["Puhangu", 539533, 6590840], ["Stroomi rand", 539303, 6591116]]]], "Linnaväli nr 1 (ideaalvõrk)": [["Vääna tee – Kuristiku", "metroo", [["", 533201, 6589301], ["Kakumäe tee", 534538, 6588344], ["", 535462, 6587898], ["", 536518, 6587502], ["", 537442, 6587634], ["Kadaka", 539009, 6587981], ["", 539900, 6587915], ["Kristiine", 541039, 6587849], ["Viru", 542507, 6588723], ["A. Laikmaa", 543200, 6588905], ["Tallinna Ülikool", 543893, 6589086], ["Kadriorg", 545329, 6590076], ["Loopealse", 547078, 6590687], ["Katleri", 548398, 6590835], ["Kuristiku", 549421, 6590868]]], ["Kärberi – Viru", "metroo", [["", 550262, 6589845], ["Mustakivi", 549388, 6589598], ["", 547655, 6589268], ["Smuuli", 546797, 6589169], ["Pallasti", 546368, 6589119], ["Pallasti", 545065, 6588575], ["Gonsiori", 543992, 6588426], ["Paberi", 543134, 6588393], ["Viru", 542507, 6588723]]], ["Kristiine – Õismäe ring", "metroo", [["Kristiine", 541039, 6587849], ["Sõpruse/Tammsaare", 540494, 6587255], ["Sõpruse pst", 540230, 6586644], ["Mustamäe keskus", 539752, 6585489], ["Mustamäe", 538861, 6584697], ["TTÜ", 537689, 6584384], ["", 537359, 6584912], ["", 536963, 6585423], ["", 536237, 6585704]]], ["Merivälja – Lennujaam", "metroo", [["", 547441, 6595142], ["", 548018, 6593888], ["Pirita", 547226, 6592799], ["", 546517, 6591974], ["Kadriorg", 545329, 6590076], ["Pallasti", 545065, 6588575], ["Ülemiste", 544817, 6587370], ["Lennujaam", 545131, 6586562]]], ["Mustakivi – Paberi", "metroo", [["Mustakivi", 549388, 6589598], ["", 548068, 6588393], ["Lasnamäe", 546649, 6587799], ["Ülemiste", 544817, 6587370], ["Bussijaam", 544190, 6587667], ["Keskturg", 543662, 6588096], ["Paberi", 543134, 6588393]]], ["Kitseküla – Sepa", "metroo", [["Kitseküla", 541897, 6586941], ["Kristiine", 541039, 6587849], ["Hipodroom", 540313, 6588641], ["", 539933, 6589317], ["", 539471, 6590142], ["Maleva", 538877, 6591000], ["Sepa", 538151, 6591363]]], ["Akadeemia tee – Sõpruse pst", "metroo", [["", 537359, 6584912], ["Akadeemia tee", 537953, 6585192], ["Mustamäe", 538613, 6585275], ["Mustamäe keskus", 539438, 6585770], ["Sõpruse pst", 540230, 6586644]]], ["Pelguranna – Vanalinn", "metroo", [["", 539471, 6590142], ["Ristiku", 540412, 6589944], ["Volta", 540923, 6589449], ["Balti jaam", 541649, 6589169], ["Vanalinn", 542144, 6588888]]], ["Rocca al Mare – Õismäe ring", "metroo", [["", 536518, 6587502], ["Õismäe ring", 536584, 6586661], ["", 536237, 6585704]]], ["Hiiu – TTÜ", "metroo", [["Hiiu", 538168, 6582965], ["", 537937, 6583707], ["TTÜ", 537689, 6584384]]], ["Rahumäe – Valdeku", "metroo", [["", 540610, 6584087], ["", 540857, 6581513]]], ["Viru – Laeva", "metroo", [["Viru", 542507, 6588723], ["Laeva", 543101, 6589532]]]], "Linnaväli nr 2": [["Õismäe ring – Kärberi", "metroo", [["", 536204, 6586331], ["Õismäe ring", 537145, 6586232], ["", 538597, 6586578], ["", 539191, 6587321], ["", 539884, 6587948], ["Kristiine", 541039, 6587849], ["Vabaduse väljak", 541649, 6588426], ["Vanalinn", 542144, 6588888], ["Viru", 542491, 6588723], ["Paberi", 543085, 6588426], ["Bussijaam", 543877, 6587948], ["Sikupilli", 544751, 6587915], ["", 545890, 6588476], ["Pallasti", 546682, 6589152], ["Linnamäe", 548002, 6589251], ["Mustakivi", 549157, 6589548], ["", 550312, 6589845]]], ["Akadeemia tee – Balti jaam", "metroo", [["", 537260, 6584846], ["Akadeemia tee", 538184, 6585225], ["Mustamäe", 539059, 6585060], ["Mustamäe keskus", 539686, 6585390], ["Sõpruse pst", 540181, 6586479], ["Sõpruse/Tammsaare", 540527, 6587222], ["Kristiine", 541039, 6587849], ["Balti jaam", 541649, 6589169]]]], "Linnaväli nr 3": [["Õismäe ring – Kärberi", "metroo", [["Õismäe ring", 536683, 6586067], ["Õismäe ring", 536584, 6586958], ["Rocca al Mare", 537062, 6587552], ["Kadaka", 538498, 6587948], ["", 539884, 6587948], ["Kristiine", 541039, 6587849], ["Vabaduse väljak", 541649, 6588426], ["Vanalinn", 542144, 6588888], ["Viru", 542491, 6588723], ["Paberi", 543085, 6588426], ["Bussijaam", 543877, 6587948], ["Sikupilli", 544751, 6587915], ["", 545890, 6588476], ["Pallasti", 546682, 6589152], ["Linnamäe", 548002, 6589251], ["Mustakivi", 549140, 6589548], ["", 550312, 6589845]]], ["Akadeemia tee – Balti jaam", "metroo", [["", 537260, 6584846], ["Akadeemia tee", 538184, 6585209], ["Mustamäe", 539059, 6585060], ["Mustamäe keskus", 539686, 6585390], ["Sõpruse pst", 540181, 6586479], ["Sõpruse/Tammsaare", 540527, 6587205], ["Kristiine", 541039, 6587849], ["Balti jaam", 541649, 6589169]]]], "Linnaväli nr 4": [["Akadeemia tee – Kärberi", "metroo", [["", 537260, 6584829], ["Akadeemia tee", 538201, 6585209], ["Mustamäe", 539059, 6585044], ["Mustamäe keskus", 539702, 6585390], ["Sõpruse pst", 540197, 6586479], ["Sõpruse/Tammsaare", 540544, 6587205], ["Kristiine", 541055, 6587849], ["Vabaduse väljak", 541649, 6588410], ["Vanalinn", 542144, 6588872], ["Viru", 542491, 6588707], ["Paberi", 543085, 6588410], ["Bussijaam", 543877, 6587931], ["Sikupilli", 544751, 6587898], ["", 545906, 6588459], ["Pallasti", 546698, 6589136], ["Linnamäe", 548018, 6589235], ["Mustakivi", 549157, 6589532], ["", 550328, 6589829]]], ["Õismäe ring – Kitseküla", "metroo", [["Õismäe ring", 536683, 6586050], ["Õismäe ring", 536600, 6586958], ["Rocca al Mare", 537079, 6587535], ["Kadaka", 538514, 6587948], ["", 539900, 6587948], ["Kristiine", 541055, 6587849], ["Kitseküla", 541897, 6586925]]], ["Sepa – Vanalinn", "metroo", [["Sepa", 538102, 6591297], ["Pelguranna", 539603, 6589845], ["Ristiku", 540544, 6589598], ["Balti jaam", 541649, 6589169], ["Vanalinn", 542144, 6588872]]]], "Linnaväli nr 5": [["Kärberi – Sepa", "metroo", [["", 550328, 6589829], ["Mustakivi", 549157, 6589532], ["Linnamäe", 548018, 6589235], ["Pallasti", 546698, 6589136], ["", 545906, 6588459], ["Sikupilli", 544751, 6587898], ["Bussijaam", 543877, 6587931], ["Paberi", 543085, 6588410], ["Viru", 542491, 6588707], ["Vanalinn", 542144, 6588872], ["Balti jaam", 541649, 6589169], ["", 540544, 6589581], ["Pelguranna", 539603, 6589845], ["Maleva", 538894, 6590703], ["Sepa", 538102, 6591297]]], ["Hiiu – Tondi", "metroo", [["Hiiu", 538184, 6582932], ["", 537722, 6583575], ["", 537508, 6584219], ["", 537260, 6584829], ["", 537062, 6585308], ["Õismäe ring", 536716, 6585786], ["Õismäe ring", 536650, 6586776], ["Rocca al Mare", 536699, 6587453], ["Kadaka", 538547, 6587915], ["", 539900, 6587931], ["Kristiine", 541055, 6587832], ["Tondi", 541913, 6586925]]], ["Akadeemia tee – Vanalinn", "metroo", [["", 537260, 6584829], ["Akadeemia tee", 538184, 6585192], ["Mustamäe", 539059, 6585027], ["Mustamäe keskus", 539702, 6585374], ["Sõpruse pst", 540197, 6586463], ["Sõpruse/Tammsaare", 540527, 6587189], ["Kristiine", 541055, 6587832], ["Vanalinn", 542144, 6588872]]], ["Sikupilli – Lennujaam", "metroo", [["Sikupilli", 544751, 6587898], ["Ülemiste", 544834, 6587354], ["Lennujaam", 545114, 6586595]]], ["Viru – Laeva", "metroo", [["Viru", 542491, 6588707], ["Laeva", 543217, 6589433]]]], "Linnaväli nr 6": [["Rocca al Mare – Kärberi", "metroo", [["", 536551, 6587420], ["Õismäe ring", 536584, 6586727], ["Õismäe ring", 536749, 6585918], ["", 537359, 6584928], ["Mustamäe", 538580, 6584945], ["Mustamäe keskus", 539686, 6585390], ["Sõpruse pst", 540230, 6586479], ["Sõpruse/Tammsaare", 540544, 6587238], ["Kristiine", 541039, 6587849], ["Vanalinn", 542144, 6588888], ["Viru", 542491, 6588723], ["Paberi", 543085, 6588426], ["Bussijaam", 543877, 6587948], ["Sikupilli", 544751, 6587915], ["", 545890, 6588476], ["Pallasti", 546682, 6589152], ["Linnamäe", 548002, 6589251], ["Mustakivi", 549157, 6589548], ["", 550312, 6589845]]], ["Sepa – Vanalinn", "metroo", [["Sepa", 538102, 6591314], ["Pelguranna", 539603, 6589845], ["Ristiku", 540527, 6589598], ["Balti jaam", 541649, 6589169], ["Vanalinn", 542144, 6588888]]], ["Balti jaam – Kitseküla", "metroo", [["Balti jaam", 541649, 6589169], ["Kristiine", 541039, 6587849], ["Kitseküla", 541897, 6586941]]], ["Sikupilli – Lennujaam", "metroo", [["Sikupilli", 544751, 6587915], ["Ülemiste", 544817, 6587370], ["Lennujaam", 545114, 6586611]]], ["Viru – Laeva", "metroo", [["Viru", 542491, 6588723], ["Laeva", 543217, 6589449]]]], "Linnaväli nr 7": [["Kärberi – Rocca al Mare", "metroo", [["", 550328, 6589812], ["Mustakivi", 549388, 6589548], ["Linnamäe", 548612, 6589383], ["", 547622, 6589251], ["Pallasti", 546682, 6589119], ["", 545890, 6588443], ["Sikupilli", 544735, 6587865], ["Bussijaam", 543860, 6587931], ["Paberi", 543118, 6588410], ["Viru", 542656, 6588723], ["Vabaduse väljak", 542095, 6588509], ["Vabaduse väljak", 541798, 6588179], ["Kristiine", 541055, 6587849], ["Sõpruse/Tammsaare", 540494, 6587238], ["Sõpruse pst", 540164, 6586463], ["Mustamäe keskus", 539719, 6585374], ["Mustamäe", 539026, 6584978], ["", 538349, 6585209], ["", 537277, 6585093], ["Õismäe ring", 536732, 6585918], ["Õismäe ring", 536666, 6586760], ["", 536518, 6587436]]], ["Sepa – Laeva", "metroo", [["Sepa", 538085, 6591330], ["Maleva", 539075, 6590736], ["Pelguranna", 539603, 6589862], ["Ristiku", 540395, 6589895], ["Salme", 541286, 6589664], ["Balti jaam", 542177, 6589383], ["Laeva", 543151, 6589350]]], ["Kitseküla – Balti jaam", "metroo", [["Kitseküla", 541913, 6586941], ["Kristiine", 541055, 6587849], ["Balti jaam", 541649, 6589169]]], ["Sikupilli – Lennujaam", "metroo", [["Sikupilli", 544735, 6587865], ["Ülemiste", 544834, 6587370], ["Lennujaam", 545131, 6586595]]], ["Laeva – Paberi", "metroo", [["Laeva", 543151, 6589350], ["A. Laikmaa", 543200, 6588905], ["Paberi", 543118, 6588410]]]], "Linnaväli nr 8 (autori valik)": [["Kärberi – Rocca al Mare", "metroo", [["", 550312, 6589812], ["Mustakivi", 549371, 6589548], ["Linnamäe", 548596, 6589383], ["", 547622, 6589251], ["Pallasti", 546682, 6589119], ["", 545890, 6588443], ["Sikupilli", 544735, 6587865], ["Bussijaam", 543860, 6587948], ["Paberi", 543118, 6588410], ["Viru", 542656, 6588740], ["Vabaduse väljak", 542095, 6588525], ["Vabaduse väljak", 541798, 6588195], ["Kristiine", 541039, 6587849], ["Sõpruse/Tammsaare", 540494, 6587255], ["Sõpruse pst", 540148, 6586479], ["Mustamäe keskus", 539719, 6585374], ["Mustamäe", 539026, 6584994], ["", 538349, 6585209], ["", 537260, 6585110], ["Õismäe ring", 536732, 6585935], ["Õismäe ring", 536666, 6586776], ["", 536518, 6587453]]], ["Sepa – Kitseküla", "metroo", [["Sepa", 538085, 6591330], ["Maleva", 539059, 6590753], ["Pelguranna", 539603, 6589878], ["Ristiku", 540395, 6589895], ["Salme", 541253, 6589730], ["Balti jaam", 541649, 6589169], ["Kristiine", 541039, 6587849], ["Kitseküla", 541897, 6586941]]], ["Balti jaam – Laeva", "metroo", [["Balti jaam", 541649, 6589169], ["Suur Rannavärav", 542375, 6589532], ["Laeva", 543134, 6589482]]], ["Sikupilli – Lennujaam", "metroo", [["Sikupilli", 544735, 6587865], ["Ülemiste", 544817, 6587370], ["Lennujaam", 545114, 6586611]]], ["Paberi – Laeva", "metroo", [["Paberi", 543118, 6588410], ["Hobujaama", 543200, 6588921], ["Laeva", 543134, 6589482]]]], "Linnaväli nr 9 (ilma Kopli liinita)": [["Kärberi – Rocca al Mare", "metroo", [["", 550312, 6589812], ["Mustakivi", 549371, 6589548], ["Linnamäe", 548596, 6589383], ["", 547622, 6589251], ["Pallasti", 546682, 6589119], ["", 545890, 6588443], ["Sikupilli", 544735, 6587865], ["Bussijaam", 543860, 6587948], ["Paberi", 543118, 6588410], ["Viru", 542656, 6588740], ["Vabaduse väljak", 542095, 6588525], ["Vabaduse väljak", 541798, 6588195], ["Kristiine", 541039, 6587849], ["Sõpruse/Tammsaare", 540494, 6587255], ["Sõpruse pst", 540148, 6586479], ["Mustamäe keskus", 539719, 6585374], ["Mustamäe", 539026, 6584994], ["", 538349, 6585209], ["", 537260, 6585110], ["Õismäe ring", 536732, 6585935], ["Õismäe ring", 536666, 6586776], ["", 536518, 6587453]]], ["Balti jaam – Kitseküla", "metroo", [["Balti jaam", 541649, 6589169], ["Kristiine", 541039, 6587849], ["Kitseküla", 541897, 6586941]]]]};
+const KEYMAP={metroo:'metroo',kiirtramm:'kiirtramm',rong:'rong'};
+let HIMG=null,BIMG=null,D,n,X,Y,P,Q,R,W,TL,T0,TC,F0,base30,Tcur=null,lines=[],cur=[],mode='metroo',vm='pot',computed=false,FREF=1,FMIN=0;
+const cv=document.getElementById('map'),ctx=cv.getContext('2d');
+let view={cx:540600,cy:6587400,s:0.05};
+const $=id=>document.getElementById(id);
+// režiiminupud
+$('modes').innerHTML=Object.entries(MODES).map(([k,m])=>`<button data-k="${k}" aria-pressed="${k===mode}"><b>${m.n}</b><span>${m.d}</span></button>`).join('');
+function setMode(k){mode=k;[...$('modes').children].forEach(x=>x.setAttribute('aria-pressed',x.dataset.k===k));[...$('dmodes').children].forEach(x=>x.setAttribute('aria-pressed',x.dataset.k===k));if(DRAWING&&!CONT&&!BR)$('tip').textContent='Uus '+MODES[mode].n.toLowerCase()+'liin: klõpsa kaardil jaamad järjest.';draw();live()}
+$('modes').onclick=e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.k)};
+$('pres').innerHTML=Object.keys(PRE).map(k=>`<button data-p="${k}">${k}</button>`).join('')+'';
+$('pres').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.p;cur=[];
+ if(!k){lines=[]}else{for(const[nm,md,st]of PRE[k])lines.push(withPath({name:nm,mode:md,st:st.map(s=>[s[1],s[2]]),names:st.map(s=>s[0])}))}
+ listLines();Promise.all(lines.filter(L=>!L.path&&['tramm','kiirtramm','buss'].includes(L.mode)).map(L=>snapStreets(L).catch(()=>{}))).then(()=>{if(computed)recompute();else{draw();pendingUI()}})};
+// kaart
+function fit(){const r=cv.getBoundingClientRect();cv.width=r.width*devicePixelRatio;cv.height=r.height*devicePixelRatio;view.s=baseS()*(view.z||1);draw()}
+const W2S=(x,y)=>[cv.width/2+(x-view.cx)*view.s,cv.height/2-(y-view.cy)*view.s];
+const S2W=(px,py)=>[view.cx+(px-cv.width/2)/view.s,view.cy-(py-cv.height/2)/view.s];
+function poly(arr,close){ctx.beginPath();for(const p of arr){p.forEach((q,i)=>{const[a,b]=W2S(q[0],q[1]);i?ctx.lineTo(a,b):ctx.moveTo(a,b)});if(close)ctx.closePath()}}
+const VTN={auto:'Automaatne',tunnel:'Tunnel',kanal:'Kanal',estakaad:'Estakaad',maa:'Maapinnal'};
+const VCOST={tunnel:90,kanal:50,estakaad:40},MF={metroo:1,kerg:0.8,kiirtramm:0.7,tramm:0.65,buss:0.3,rong:0.5};
+let vtype='auto';
+for(const[k,t]of[['tunnel','__T__'],['kanal','__K__'],['estakaad','__E__'],['maa','__M__']])document.querySelector('.lg').innerHTML=document.querySelector('.lg').innerHTML.replace(t,ICON[k]);
+$('vts').innerHTML=Object.entries(VTN).map(([k,v])=>`<button data-v="${k}" aria-pressed="${k===vtype}">${ICON[k]||''}<span>${v}</span></button>`).join('');
+function setVt(v){vtype=v;[...$('vts').children].forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===v));[...$('dvts').children].forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===v));draw();live()}
+$('vts').onclick=e=>{const b=e.target.closest('button');if(b)setVt(b.dataset.v)};
+function segType(L,i){if(L.st.length<2||!L.st[i])return L.vt&&L.vt!=='auto'?L.vt:'maa';if(L.vt&&L.vt!=='auto')return L.vt;const a=L.st[i-1],b=L.st[i];const c=inPoly((a[0]+b[0])/2,(a[1]+b[1])/2);
+ if(L.mode==='metroo')return c?'tunnel':'estakaad';if(L.mode==='kerg')return c?'tunnel':'maa';return 'maa'}
+function stName(p){let bn='',bd=380;for(const k in PRE)for(const ln of PRE[k])for(const s of ln[2]){const d=Math.hypot(s[1]-p[0],s[2]-p[1]);if(d<bd){bd=d;bn=s[0]}}return bn}
+const LGY={estakaad:30,maa:57,kanal:68,tunnel:84},LGC={tunnel:'Tunnel',estakaad:'Postidel',maa:'Maapinnal',kanal:'Kanalis'};
+function lgHTML(){const ls=lines.filter(L=>L.st.length>=2&&['metroo','kerg','rong','kiirtramm'].includes(L.mode));const use=ls.length?ls:lines.filter(L=>L.st.length>=2);
+ if(!use.length)return '<div class="pt">Lõige</div><div class="pf">Joonista liin, siis näed siin selle lõiget.</div>';
+ const leg=`<div class="lgl"><span><i class="t"></i>tunnel</span><span><i class="e"></i>postidel</span><span><i class="m"></i>maapinnal</span><span><i class="k"></i>kanalis</span></div>`;
+ return '<div class="pt">Liinide lõige</div>'+leg+use.map(L=>{const c=MODES[L.mode].c,W=360,X0=8,X1=W-8;const cum=[0];for(let i=1;i<L.st.length;i++)cum.push(cum[i-1]+Math.hypot(L.st[i][0]-L.st[i-1][0],L.st[i][1]-L.st[i-1][1]));const tot=cum[cum.length-1]||1,sx=d=>X0+(X1-X0)*d/tot;
+  const seg=[];const km={};for(let i=1;i<L.st.length;i++){const t=segType(L,i);seg.push(t);km[t]=(km[t]||0)+(cum[i]-cum[i-1])/1000}
+  let g=`<rect x="0" y="58" width="${W}" height="52" fill="#1d1a17"/><line x1="0" y1="58" x2="${W}" y2="58" stroke="#6b6157" stroke-width="1.2"/>`,trk='';
+  seg.forEach((t,k)=>{const a=sx(cum[k]),b=sx(cum[k+1]),y=LGY[t];
+   if(t==='tunnel')g+=`<rect x="${a}" y="${y-7}" width="${b-a}" height="14" rx="7" fill="#0b0d11" stroke="${c}" stroke-opacity=".45"/>`;
+   if(t==='kanal')g+=`<rect x="${a}" y="58" width="${b-a}" height="${y-58+5}" fill="#0E1116"/>`;
+   if(t==='estakaad'){for(let x=a+4;x<b-2;x+=9)g+=`<line x1="${x}" y1="${y+2}" x2="${x}" y2="58" stroke="#8a93a3" stroke-width="1.6"/>`;g+=`<rect x="${a}" y="${y}" width="${b-a}" height="3" fill="#8a93a3"/>`}});
+  let d='';seg.forEach((t,k)=>{const a=sx(cum[k]),b=sx(cum[k+1]),y=LGY[t],yp=k?LGY[seg[k-1]]:y,r=Math.min(14,(b-a)/3);d+=(k?`L${Math.min(a+r,b)} ${y}`:`M${a} ${y}`)+`L${b} ${y}`;});
+  trk=`<path d="${d}" fill="none" stroke="${c}" stroke-width="3.2" stroke-linejoin="round"/>`;
+  let st='';L.st.forEach((p,i)=>{const x=sx(cum[i]),t=seg[Math.max(0,i-1)],y=LGY[i?seg[i-1]:seg[0]];const nm=stName(p);
+   if(LGY[t]>58)st+=`<line x1="${x}" y1="58" x2="${x}" y2="${y}" stroke="#C9CED6" stroke-width="1" stroke-dasharray="2 2"/>`;
+   st+=`<rect x="${x-3.5}" y="${y-3.5}" width="7" height="7" rx="1.5" fill="#fff" stroke="${c}" stroke-width="1.6"/>`;
+   if(nm)st+=`<text transform="translate(${x+2},22) rotate(-55)" fill="#C9CED6" font-size="8.5">${esc(nm.replace(/ \(.*\)/,''))}</text>`});
+  const ax=[];for(let k=0;k<=tot/1000;k+=(tot>16000?4:2))ax.push(`<text x="${sx(k*1000)}" y="106" fill="#6b6157" font-size="8" text-anchor="middle">${k} km</text>`);
+  const sum=Object.keys(km).sort((a,b)=>km[b]-km[a]).map(t=>`${LGC[t].toLowerCase()} <span class="lgk">${fmt(km[t],1)} km</span>`).join(' · ');
+  return `<div class="lgw"><div class="lgn"><i style="background:${c}"></i>${esc(L.name)} <em>${MODES[L.mode].n.toLowerCase()}, ${fmt(L.v||MODES[L.mode].v,0)} km/h</em></div><svg viewBox="-4 -48 ${W+8} 160" width="100%">${g}${trk}${st}${ax.join('')}</svg><div class="pf">${sum}</div></div>`}).join('')}
+const segCost=(L,t)=>t==='maa'?MODES[L.mode].co:VCOST[t]*MF[L.mode];
+let HUB=null;
+function withPath(L){if(VOVR[L.name])L.v=VOVR[L.name];if(L.mode==='tramm'&&D&&D.tstops.some(s=>Math.hypot(s[1]-L.st[0][0],s[2]-L.st[0][1])<200))L.ext=true;const p=PATHS[L.name];if(p){L.path=p.map(q=>q.slice());fitPath(L)}return L}
+function fitPath(L){if(!L.path)return;const ch=[];for(const s of L.st){let bi=0,bd=1e18;L.path.forEach((q,j)=>{const d=(q[0]-s[0])**2+(q[1]-s[1])**2;if(d<bd){bd=d;bi=j}});if(bd>450*450){delete L.path;delete L.ch;return}ch.push(bi)}
+ for(let i=1;i<ch.length;i++)if(ch[i]<ch[i-1]){delete L.path;delete L.ch;return}L.ch=ch}
+function segPts(L,i,st){if(L.path&&L.ch){const a=L.ch[i-1],b=L.ch[i];return[st[i-1],...L.path.slice(a+1,b),st[i]]}return[st[i-1],st[i]]}
+function chain(L){const d=[0];for(let i=1;i<L.st.length;i++){const p=segPts(L,i,L.st);let s=0;for(let j=1;j<p.length;j++)s+=Math.hypot(p[j][0]-p[j-1][0],p[j][1]-p[j-1][1]);d.push(d[i-1]+s)}return d}
+function makeHubs(all){const pts=[];all.forEach((L,li)=>L.st.forEach((p,i)=>pts.push({x:p[0],y:p[1],c:MODES[L.mode].c,sq:segType(L,Math.max(1,Math.min(i,L.st.length-1)))==='tunnel',li,i})));
+ D.rstops.forEach((s,i)=>pts.push({x:s[1],y:s[2],c:'#8FA8FF',li:'r',i}));
+ const cl=[];for(const p of pts){let best=null,bd=320;for(const c of cl){const d=Math.hypot(c.x-p.x,c.y-p.y);if(d<bd&&!c.m.some(q=>q.li===p.li&&Math.hypot(q.x-p.x,q.y-p.y)>60)){bd=d;best=c}}
+  if(best){best.m.push(p);best.x=best.m.reduce((s,q)=>s+q.x,0)/best.m.length;best.y=best.m.reduce((s,q)=>s+q.y,0)/best.m.length}else cl.push({x:p.x,y:p.y,m:[p]})}
+ const map=new Map(),hubs=[];for(const c of cl)if(c.m.length>1&&c.m.some(q=>q.li!=='r')){const r=c.m.find(q=>q.li==='r');if(r){c.x=r.x;c.y=r.y}hubs.push(c);for(const q of c.m)map.set(q.li+':'+q.i,c)}
+ return{map,hubs}}
+function hp(li,i,p){const c=HUB&&HUB.map.get(li+':'+i);return c?[c.x,c.y]:p}
+function drawHubs(){const dp=devicePixelRatio;for(const c of HUB.hubs){const[a,b]=W2S(c.x,c.y);const cols=[...new Set(c.m.map(q=>q.c))];const sq=c.m.some(q=>q.sq);
+  const k=cols.length,r0=(4+3.6*k)*dp;ctx.beginPath();if(sq)ctx.rect(a-r0-2*dp,b-r0-2*dp,2*r0+4*dp,2*r0+4*dp);else ctx.arc(a,b,r0+2*dp,0,7);ctx.fillStyle='#0E1116';ctx.fill();
+  cols.forEach((col,j)=>{const r=r0-j*3.6*dp;ctx.beginPath();if(sq)ctx.rect(a-r,b-r,2*r,2*r);else ctx.arc(a,b,r,0,7);ctx.strokeStyle=col;ctx.lineWidth=2.8*dp;ctx.stroke()});if(c.m.some(q=>q.c==='#F26B21'||q.c==='#4FC3F7')){ctx.fillStyle='#fff';ctx.font=`800 ${11*dp}px Inter,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('M',a,b+0.5*dp);ctx.textAlign='left';ctx.textBaseline='alphabetic'}}}
+function drawLine(L,cur,li){const m=MODES[L.mode],dp=devicePixelRatio,st=L.st.map((p,i)=>hp(li,i,p));
+ for(let i=1;i<st.length;i++){const t=segType(L,i),sp=segPts(L,i,st);for(let j=1;j<sp.length;j++){const[a,b]=W2S(sp[j-1][0],sp[j-1][1]),[c,d]=W2S(sp[j][0],sp[j][1]);
+  const len=Math.hypot(c-a,d-b)||1,ux=(c-a)/len,uy=(d-b)/len,nx=-uy,ny=ux;
+  const seg=(o=0,sx=0,sy=0)=>{ctx.beginPath();ctx.moveTo(a+nx*o*dp+sx,b+ny*o*dp+sy);ctx.lineTo(c+nx*o*dp+sx,d+ny*o*dp+sy);ctx.stroke()};
+  ctx.lineCap='round';ctx.setLineDash([]);
+  if(t==='tunnel'){ctx.strokeStyle=m.c+'38';ctx.lineWidth=12*dp;seg();ctx.strokeStyle=m.c;ctx.lineWidth=2.5*dp;ctx.setLineDash([8*dp,6*dp]);seg();ctx.setLineDash([])}
+  else if(t==='kanal'){ctx.lineCap='butt';ctx.strokeStyle='#05080C';ctx.lineWidth=11*dp;seg();ctx.strokeStyle='#C9CED6';ctx.lineWidth=1.2*dp;seg(5);seg(-5);ctx.strokeStyle=m.c;ctx.lineWidth=3.5*dp;seg()}
+  else if(t==='estakaad'){ctx.strokeStyle='rgba(0,0,0,.6)';ctx.lineWidth=6*dp;seg(0,4*dp,6*dp);
+   ctx.strokeStyle='#05080C';ctx.lineWidth=2*dp;const step=26*dp;for(let s=step/2;s<len;s+=step){const px=a+ux*s,py=b+uy*s;ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px+4*dp,py+6*dp);ctx.stroke()}
+   ctx.strokeStyle=m.c;ctx.lineWidth=5*dp;seg();ctx.strokeStyle='#0E1116';ctx.lineWidth=1.2*dp;
+   for(let s=step/2;s<len;s+=step){const px=a+ux*s,py=b+uy*s;ctx.beginPath();ctx.moveTo(px-nx*3.5*dp,py-ny*3.5*dp);ctx.lineTo(px+nx*3.5*dp,py+ny*3.5*dp);ctx.stroke()}}
+  else{ctx.strokeStyle=m.c;ctx.lineWidth=4*dp;seg()}}}
+ for(let i=0;i<st.length;i++){if(HUB&&HUB.map.has(li+':'+i))continue;const[a,b]=W2S(st[i][0],st[i][1]);const t=segType(L,Math.max(1,Math.min(i,st.length-1))),r=(t==='tunnel'?5.5:4.5)*dp;
+  const isM=L.mode==='metroo'||L.mode==='kerg',rr=isM?r*1.35:r;ctx.beginPath();if(t==='tunnel')ctx.rect(a-rr,b-rr,2*rr,2*rr);else ctx.arc(a,b,rr,0,7);ctx.fillStyle=isM?m.c:'#0E1116';ctx.fill();ctx.strokeStyle=isM?'#fff':m.c;ctx.lineWidth=(isM?1.6:2)*dp;ctx.stroke();if(isM){ctx.fillStyle='#fff';ctx.font=`800 ${rr*1.35}px Inter,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('M',a,b+0.5*dp);ctx.textAlign='left';ctx.textBaseline='alphabetic'}}}
+function turbo(x){x=Math.max(0,Math.min(1,x));const r=34.61+x*(1172.33-x*(10793.56-x*(33300.12-x*(38394.49-x*14825.05)))),g=23.31+x*(557.33+x*(1225.33-x*(3574.96-x*(1073.77+x*707.56)))),b=27.2+x*(3211.1-x*(15327.97-x*(27814-x*(22569.18-x*6838.66))));return[Math.max(0,Math.min(255,r))|0,Math.max(0,Math.min(255,g))|0,Math.max(0,Math.min(255,b))|0]}
+let SUB=null;const TPAL=[];const TPALD=[];function mkPal(){for(let k=0;k<128;k++){const t=k/127,[r,g,b]=turbo(t);TPAL.push(`rgba(${r},${g},${b},${(0.5+0.45*t).toFixed(3)})`);TPALD.push(`rgba(${r},${g},${b},${(0.10+0.18*t).toFixed(3)})`)}}
+function buildSub(){const key=new Map();for(let i=0;i<n;i++)key.set(Math.floor(X[i]/500)*100000+Math.floor(Y[i]/500),i);
+ const CX=D.cx,CY=D.cy,CP=D.cpop,CW=D.cw,m=CX.length*4,x=new Float32Array(m),y=new Float32Array(m),p=new Float32Array(m),bb=new Int32Array(4*m),ww=new Float32Array(4*m);let q=0;
+ for(let c=0;c<CX.length;c++)for(const[dx,dy]of[[-50,-50],[50,-50],[-50,50],[50,50]]){const X0=CX[c]+dx,Y0=CY[c]+dy;x[q]=X0;y[q]=Y0;p[q]=(CP[c]+CW[c]*0.02)/4;
+  const gx=(X0-250)/500,gy=(Y0-250)/500,ix=Math.floor(gx),iy=Math.floor(gy),fx=gx-ix,fy=gy-iy;let s=0;
+  [[ix,iy,(1-fx)*(1-fy)],[ix+1,iy,fx*(1-fy)],[ix,iy+1,(1-fx)*fy],[ix+1,iy+1,fx*fy]].forEach(([u,v,w],k)=>{const j=key.get(u*100000+v);bb[4*q+k]=j===undefined?-1:j;if(j!==undefined){ww[4*q+k]=w;s+=w}});
+  for(let k=0;k<4;k++)ww[4*q+k]=s>0?ww[4*q+k]/s:0;q++}
+ SUB={m,x,y,p,b:bb,w:ww}}
+let ext=false,extFrom='';
+function setExt(on){ext=on;cur=[];$('extb').setAttribute('aria-pressed',on);$('extb').textContent=on?'Pikendamine sees: klõpsa trammipeatust, siis uued peatused':'Pikenda trammiliini';
+ if(on){mode='tramm';[...$('modes').children].forEach(x=>x.setAttribute('aria-pressed',x.dataset.k==='tramm'))}draw()}
+let saveT=null;const SK='linnavali-joonistaja-v2';
+function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(SK,JSON.stringify({view:{cx:view.cx,cy:view.cy,z:view.s/baseS()},vm,mode,vtype,lines:lines.map(L=>({name:L.name,mode:L.mode,vt:L.vt,ext:L.ext,st:L.st,path:L.path?1:0}))}))}catch(e){}},400)}
+function baseS(){return Math.min(cv.width/24000,cv.height/15000)}
+function load(){try{return JSON.parse(localStorage.getItem(SK)||'null')}catch(e){return null}}
+let READY=false,VON=true,VEH=null,vt0=performance.now(),vloop=0;const SNAP=document.createElement('canvas'),sctx=SNAP.getContext('2d');
+const VSPD={rail:45,tram:16,bus:20},VHW={rail:15,tram:6,bus:8};let BON=false,BLN=false;
+function polyLen(p){const c=[0];for(let i=1;i<p.length;i++)c.push(c[i-1]+Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]));return c}
+let STARTS=null;function mkPat(pts,ch,ta,td,hw,col,r,kind){const DW={rail:45,tram:30,bus:25}[kind]||0;if(DW&&ch.length>2){const k=ch.length,Ttot=ta[k-1],Lt=ch[k-1]-ch[0],dw=Math.min(DW,Ttot*0.4/(k-2)),vc=Lt/(Ttot-dw*(k-2));ta=[0];td=[0];
+  for(let i=1;i<k;i++){ta.push(td[i-1]+(ch[i]-ch[i-1])/vc);td.push(ta[i]+(i<k-1?dw:0))}}
+const c=polyLen(pts),P=ta[ta.length-1];if(P<=0)return null;const nv=Math.max(1,Math.ceil(P/(hw*60)));return{pts,c,ch,ta,td,P,col,r,kind,starts:STARTS||Array.from({length:Math.ceil(4.5*60/hw)},(_,i)=>5*3600+i*hw*60)}}
+function linePat(L,rev,li){const m=MODES[L.mode];const s2=L.st.map((p,i)=>hp(li,i,p));let pts=[s2[0]],idx=[0];for(let i=1;i<s2.length;i++){pts.push(...segPts(L,i,s2).slice(1));idx.push(pts.length-1)}const pc=polyLen(pts);let d=idx.map(k=>pc[k]);
+ if(rev){pts=pts.slice().reverse();const T=d[d.length-1];d=d.map(x=>T-x).reverse()}
+ const k=d.length,Ltot=d[k-1],dw=L.mode==='kerg'?15:m.v>30?20:25,tot=Ltot/((L.v||m.v)/3.6),vc=Ltot/Math.max(tot-dw*(k-2),tot*0.5);const ta=[0],td=[0];
+ for(let i=1;i<k;i++){ta.push(td[i-1]+(d[i]-d[i-1])/vc);td.push(ta[i]+(i<k-1?dw:0))}return mkPat(pts,d,ta,td,m.hw,m.c,4.2,'new')}
+const KC={rail:['#8FA8FF',3.2],tram:['#3FBF8F',2.6],bus:['#FFD54F',2.2]};
+function buildVeh(){const V=[];for(const o of D.veh||[]){if(o.k==='bus'&&!BON)continue;STARTS=o.s;const p=mkPat(o.p,o.c,o.ta,o.td,o.hw,KC[o.k][0],KC[o.k][1],o.k);STARTS=null;if(p)V.push(p)}
+ if(computed){HUB=makeHubs([...lines]);lines.forEach((L,li)=>{for(const rv of[0,1]){const p=linePat(L,rv,li);if(p)V.push(p)}})}VEH=V}
+function posAt(o,s){let lo=0,hi=o.c.length-1;if(s<=0)return o.pts[0];if(s>=o.c[hi])return o.pts[hi];while(hi-lo>1){const m=(lo+hi)>>1;if(o.c[m]<=s)lo=m;else hi=m}
+ const f=(s-o.c[lo])/((o.c[hi]-o.c[lo])||1),a=o.pts[lo],b=o.pts[hi];return[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]}
+function chAt(o,t){const ta=o.ta,td=o.td,ch=o.ch;let lo=0,hi=ta.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(ta[m]<=t)lo=m;else hi=m}
+ if(t<=td[lo])return ch[lo];if(lo+1>=ta.length)return ch[lo];const f=(t-td[lo])/((ta[lo+1]-td[lo])||1);return ch[lo]+(ch[lo+1]-ch[lo])*Math.min(Math.max(f,0),1)}
+function simT(){return 7*3600+((performance.now()-vt0)/1000*60)%(2*3600)}
+function drawVeh(){if(!VON||!VEH)return;const t=simT(),dp=devicePixelRatio*Math.max(.55,Math.min(1,cv.height/devicePixelRatio/800));  // 1 s = 1 min, 07:00–09:00
+ const SH={new:[16,7.5],rail:[17,6],tram:[10,5]};
+ for(const o of VEH)for(const s0 of o.starts){const tt=t-s0;if(tt<0||tt>o.P)continue;const s=chAt(o,tt);if(false){for(let kk=0;kk<o.ta.length;kk++){if(tt>=o.ta[kk]&&tt<=o.td[kk]+0.5){const[px,py]=posAt(o,o.ch[kk]),key=Math.round(px/50)+':'+Math.round(py/50);const pv=PULSE.get(key);if(!pv||performance.now()-pv.t>2400)PULSE.set(key,{x:px,y:py,t:performance.now()});break}}}const[x,y]=posAt(o,s);const[a,b]=W2S(x,y);if(a<-20||b<-20||a>cv.width+20||b>cv.height+20)continue;
+  if(o.kind==='bus'){ctx.beginPath();ctx.arc(a,b,2.4*dp,0,7);ctx.fillStyle='#FFD54F';ctx.fill();continue}
+  const[x2,y2]=posAt(o,s+15),[a2,b2]=W2S(x2,y2),ang=Math.atan2(b2-b,a2-a),[L,Wd]=SH[o.kind]||SH.new;
+  ctx.save();ctx.translate(a,b);ctx.rotate(ang);if(o.kind==='new'){ctx.fillStyle=o.col+'55';ctx.beginPath();ctx.roundRect(-L/2*dp-4*dp,-Wd/2*dp-4*dp,(L+8)*dp,(Wd+8)*dp,7*dp);ctx.fill()}
+  ctx.beginPath();ctx.roundRect(-L/2*dp,-Wd/2*dp,L*dp,Wd*dp,Wd/2*dp);ctx.fillStyle=o.kind==='new'?o.col:'#fff';ctx.fill();ctx.lineWidth=1.6*dp;ctx.strokeStyle=o.kind==='new'?'#fff':o.col;ctx.stroke();ctx.restore()}}
+let FNET=null,FKEY='';
+function feederNet(){const st=lines.filter(L=>MODES[L.mode].v>=30).flatMap(L=>L.st);const key=st.map(p=>p.join()).join('|');if(FNET&&FKEY===key)return FNET;FKEY=key;const out=[];
+ for(const o of D.veh||[]){if(o.k!=='bus')continue;let cur=[];for(const p of o.p){let near=false;for(const s of st){if(Math.abs(s[0]-p[0])<3500&&Math.abs(s[1]-p[1])<3500&&Math.hypot(s[0]-p[0],s[1]-p[1])<3500){near=true;break}}
+  if(near)cur.push(p);else{if(cur.length>1)out.push(cur);cur=[]}}if(cur.length>1)out.push(cur)}FNET=out;return out}
+const PULSE=new Map();
+function drawPulses(){const now=performance.now(),dp=devicePixelRatio;for(const[k,p]of PULSE){const age=(now-p.t)/1000;if(age>2.2){PULSE.delete(k);continue}
+ const R=(FEED?3500:1000)*view.s*(0.15+0.85*Math.min(age/1.6,1)),al=Math.max(0,1-age/2.2);const[a,b]=W2S(p.x,p.y);
+ const g=ctx.createRadialGradient(a,b,R*0.6,a,b,R);g.addColorStop(0,`rgba(242,107,33,0)`);g.addColorStop(1,`rgba(242,107,33,${0.25*al})`);ctx.fillStyle=g;ctx.beginPath();ctx.arc(a,b,R,0,7);ctx.fill();
+ ctx.beginPath();ctx.arc(a,b,R,0,7);ctx.lineWidth=2*dp;ctx.strokeStyle=`rgba(255,180,120,${0.7*al})`;ctx.stroke()}}
+function drawLM(){return;if(!FEED||!computed||RACE)return;const dp=devicePixelRatio*Math.max(.55,Math.min(1,cv.height/devicePixelRatio/800)),T=performance.now()/1000;
+ const q=(a,b,c,t)=>[(1-t)*(1-t)*a[0]+2*(1-t)*t*b[0]+t*t*c[0],(1-t)*(1-t)*a[1]+2*(1-t)*t*b[1]+t*t*c[1]];
+ const dot=(x,y,r,col)=>{const[a,b]=W2S(x,y);if(a<-5||b<-5||a>cv.width+5||b>cv.height+5)return;ctx.beginPath();ctx.arc(a,b,r*dp,0,7);ctx.fillStyle=col;ctx.fill();ctx.lineWidth=1.2*dp;ctx.strokeStyle='#0E1116';ctx.stroke()};
+ for(const L of lines){if(MODES[L.mode].v<30)continue;L.st.forEach((p,si)=>{const h0=(p[0]/97)%1;
+  for(let k=0;k<5;k++){const an=k*Math.PI/3+h0,r2=2600,o=[p[0]+Math.cos(an)*r2,p[1]-Math.sin(an)*r2],c=[p[0]+Math.cos(an+0.4)*r2*0.7,p[1]-Math.sin(an+0.4)*r2*0.7];
+   for(const off of[0,0.5]){const t=((T*0.12+k*0.17+h0+off)%1);const[x,y]=q(o,c,p,t);const[a,b]=W2S(x,y);ctx.beginPath();ctx.roundRect(a-5*dp,b-2.8*dp,10*dp,5.6*dp,2.5*dp);ctx.fillStyle='#FFD54F';ctx.fill();ctx.lineWidth=1.2*dp;ctx.strokeStyle='#0E1116';ctx.stroke()}}
+  for(let k=0;k<4;k++){const an=k*Math.PI/2+h0*3+0.5,r=1800,t=((T*0.2+k*0.23+h0)%1);dot(p[0]+Math.cos(an)*r*(1-t),p[1]+Math.sin(an)*r*(1-t),2.2,'#5AE66E')}
+  if(si===0||si===L.st.length-1){for(let k=0;k<3;k++){const an=k*2.1+h0*5,r=6000,t=((T*0.18+k*0.31+h0)%1);dot(p[0]+Math.cos(an)*r*(1-t),p[1]+Math.sin(an)*r*(1-t),3,'#8FB4FF')}}})}}
+let FG=null,FGv=-1,PTS=null,FLT=0;
+function flowGrid(){if(!gShow||!D)return null;const ver=Math.round(performance.now()/400);if(FG&&FGv===ver)return FG;FGv=ver;
+ let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(let i=0;i<n;i++){x0=Math.min(x0,X[i]);y0=Math.min(y0,Y[i]);x1=Math.max(x1,X[i]);y1=Math.max(y1,Y[i])}
+ const C=500,W=Math.round((x1-x0)/C)+3,H=Math.round((y1-y0)/C)+3,g=new Float32Array(W*H);for(let i=0;i<n;i++){const gx=Math.round((X[i]-x0)/C)+1,gy=Math.round((Y[i]-y0)/C)+1;g[gy*W+gx]=gShow[i]}
+ const s=new Float32Array(W*H);for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){let a=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)a+=g[(y+dy)*W+x+dx]*(dx||dy?1:2);s[y*W+x]=a/10}
+ FG={x0:x0-C,y0:y0-C,C,W,H,v:s};return FG}
+function fval(G,x,y){const fx=(x-G.x0)/G.C,fy=(y-G.y0)/G.C,ix=Math.floor(fx),iy=Math.floor(fy);if(ix<0||iy<0||ix>=G.W-1||iy>=G.H-1)return 0;const ax=fx-ix,ay=fy-iy,v=G.v,W=G.W;
+ return v[iy*W+ix]*(1-ax)*(1-ay)+v[iy*W+ix+1]*ax*(1-ay)+v[(iy+1)*W+ix]*(1-ax)*ay+v[(iy+1)*W+ix+1]*ax*ay}
+function spawn(){let r=Math.random()*PS,i=0;for(;i<n;i++){r-=P[i];if(r<=0)break}i=Math.min(i,n-1);return{x:X[i]+(Math.random()-.5)*500,y:Y[i]+(Math.random()-.5)*500,a:0,L:80+Math.random()*120}}
+function drawFlow(){if(vm!=='flow'||RACE)return;const G=flowGrid();if(!G)return;if(!PTS){PTS=[];for(let i=0;i<2600;i++){const p=spawn();p.a=Math.random()*p.L;PTS.push(p)}}
+ const dp=devicePixelRatio,h=60;ctx.lineCap='round';
+ for(const p of PTS){const f=fval(G,p.x,p.y),gx=(fval(G,p.x+h,p.y)-fval(G,p.x-h,p.y)),gy=(fval(G,p.x,p.y+h)-fval(G,p.x,p.y-h)),m=Math.hypot(gx,gy)||1e-9;
+  const sp=(1.2+2.6*Math.min(1,m/(FREF*0.02)))*dp/view.s;const nx=p.x+gx/m*sp,ny=p.y+gy/m*sp;const[a,b]=W2S(p.x,p.y),[c,d]=W2S(nx,ny);
+  const t=Math.min(1,Math.max(0,f/FREF)),[r,g_,bb]=turbo(0.2+0.8*t);const al=Math.sin(Math.PI*p.a/p.L);
+  ctx.strokeStyle=`rgba(${Math.min(255,r+60)},${Math.min(255,g_+60)},${Math.min(255,bb+60)},${0.95*al})`;ctx.lineWidth=(1.6+2*t)*dp;ctx.beginPath();ctx.moveTo(a-(c-a)*2,b-(d-b)*2);ctx.lineTo(c,d);ctx.stroke();
+  p.x=nx;p.y=ny;p.a++;if(p.a>p.L||m<1e-6)Object.assign(p,spawn())}}
+function vtick(){vloop=requestAnimationFrame(vtick);if(!SNAP.width||(!(VON&&VEH)&&!RACE&&!GATES&&vm!=='flow'))return;ctx.drawImage(SNAP,0,0);if(!RACE){drawFlow();drawVeh();drawGates()}else drawRace();const t=simT(),c=$('vclk');if(c)c.textContent=String(Math.floor(t/3600)).padStart(2,'0')+':'+String(Math.floor(t%3600/60)).padStart(2,'0')}
+const ICP={car:'M4 13l1.6-5a2 2 0 011.9-1.4h9a2 2 0 011.9 1.4L20 13v5h-2v2h-2.5v-2h-7v2H6v-2H4zM7 10.5h10l-.8-2.4H7.8zM7.5 16a1.4 1.4 0 100-2.8 1.4 1.4 0 000 2.8zM16.5 16a1.4 1.4 0 100-2.8 1.4 1.4 0 000 2.8z',
+ bus:'M5 5a2 2 0 012-2h10a2 2 0 012 2v13h-1.5v2H16v-2H8v2H6.5v-2H5zM7 5.5v5h10v-5zM8 16a1.2 1.2 0 100-2.4A1.2 1.2 0 008 16zM16 16a1.2 1.2 0 100-2.4 1.2 1.2 0 000 2.4z',
+ metro:'M6 4h12a2 2 0 012 2v10a2 2 0 01-2 2l2 3h-2.2l-2-3H8.2l-2 3H4l2-3a2 2 0 01-2-2V6a2 2 0 012-2zM7.2 7v4.5h4V7zM12.8 7v4.5h4V7zM8 16a1.2 1.2 0 100-2.4A1.2 1.2 0 008 16zM16 16a1.2 1.2 0 100-2.4 1.2 1.2 0 000 2.4z',
+ tram:'M9 2h6v1.5h-2.2v1.7H17a2 2 0 012 2V17a2 2 0 01-2 2l1.5 2.5h-2L15 19H9l-1.5 2.5h-2L7 19a2 2 0 01-2-2V7.2a2 2 0 012-2h4.2V3.5H9zM7 8v4h10V8zM8.5 16.5a1.2 1.2 0 100-2.4 1.2 1.2 0 000 2.4zM15.5 16.5a1.2 1.2 0 100-2.4 1.2 1.2 0 000 2.4z',
+ bike:'M5.5 18.5a3.5 3.5 0 110-7 3.5 3.5 0 010 7zm0-1.6a1.9 1.9 0 100-3.8 1.9 1.9 0 000 3.8zM18.5 18.5a3.5 3.5 0 110-7 3.5 3.5 0 010 7zm0-1.6a1.9 1.9 0 100-3.8 1.9 1.9 0 000 3.8zM11 7h3.2l1.3 3.2 2.6 4.4-1.3.8-2.4-4-2.6 2.9v3.7h-1.6v-4.4l2.7-3-.6-1.6H11zM15 4.2a1.5 1.5 0 110 3 1.5 1.5 0 010-3z'};
+const ICON2D={};for(const k in ICP)ICON2D[k]=new Path2D(ICP[k]);
+const micon=n=>/Auto/.test(n)?'car':/Metroo|Linnarong/.test(n)?'metro':/Jalg/.test(n)?'bike':/Tramm|kiirtramm/i.test(n)?'tram':'bus';
+const isvg=(k,c)=>`<svg viewBox="0 0 24 24" width="18" height="18" style="vertical-align:middle"><path fill="${c}" fill-rule="evenodd" d="${ICP[k]}"/></svg>`;
+let RACE=null,RD=null,RL=[];const VOVR={'U1 unearter':45,'Lennujaama liin':45};const RSPD=1.5; // min per s
+function startRace(i){if(!RL.length)return;RD=RL[i||0];const xs=[],ys=[];for(const m of RD.modes)for(const l of m.legs)for(const p of l.p){xs.push(p[0]);ys.push(p[1])}
+ const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);const mob=cv.width/devicePixelRatio<600;if(mob){view.s=Math.min(cv.width*0.88/(x1-x0),cv.height*0.62/(y1-y0));view.cx=(x0+x1)/2;view.cy=(y0+y1)/2+(0.52*cv.height-cv.height/2)/view.s}else{const lo=cv.height/devicePixelRatio<520;view.s=Math.min(cv.width*(lo?0.5:0.55)/(x1-x0),cv.height*(lo?0.62:0.5)/(y1-y0));view.cx=(x0+x1)/2-((lo?0.7:0.62)*cv.width-cv.width/2)/view.s;view.cy=(y0+y1)/2+(0.36*cv.height-cv.height/2)/view.s;}view.z=view.s/baseS();
+ RACE={t0:performance.now(),i:i||0};const TM=Math.max(...RD.modes.map(m=>m.legs.reduce((s,l)=>s+l.m,0)));RD.tmax=Math.ceil(TM/10)*10+5;$('race').style.display='block';$('pop').style.display='none';$('vleg').style.visibility='hidden';$('go').style.visibility='hidden';$('tip').style.visibility='hidden';draw()}
+function stopRace(){RACE=null;$('race').style.display='none';$('pop').style.display='flex';$('vleg').style.visibility='visible';$('go').style.visibility='visible';$('tip').style.visibility='visible';draw()}
+function legS(l,tau,Lt){if(!l.st||l.st.length<3)return tau/l.m*Lt;const st=l.st,k=st.length,dw=Math.min(/U1/.test(l.t)?0.35:0.45,l.m*0.4/(k-2)),v=(st[k-1]-st[0])/(l.m-dw*(k-2));let t=0;
+ for(let i=1;i<k;i++){const seg=(st[i]-st[i-1])/v;if(tau<=t+seg)return st[i-1]+(tau-t)*v;t+=seg;if(i<k-1){if(tau<=t+dw)return st[i];t+=dw}}return st[k-1]}
+function rpos(m,t){let acc=0;for(const l of m.legs){if(t<=acc+l.m){const p=l.p;if(p.length<2)return[p[0],l.t];const c=polyLen(p),s=legS(l,t-acc,c[c.length-1]);let k=1;while(k<c.length-1&&c[k]<s)k++;const g=(s-c[k-1])/((c[k]-c[k-1])||1);return[[p[k-1][0]+(p[k][0]-p[k-1][0])*g,p[k-1][1]+(p[k][1]-p[k-1][1])*g],l.t]}acc+=l.m}const L=m.legs[m.legs.length-1];return[L.p[L.p.length-1],'kohal']}
+function drawRace(){const dp=devicePixelRatio,t=(performance.now()-RACE.t0)/1000*RSPD;let rows='';
+ RD.modes.forEach((m,mi)=>{const off=(mi-(RD.modes.length-1)/2)*3*dp;for(const l of m.legs){if(l.p.length<2)continue;ctx.beginPath();l.p.forEach((q,i)=>{const[a,b]=W2S(q[0],q[1]);i?ctx.lineTo(a+off,b+off):ctx.moveTo(a+off,b+off)});ctx.strokeStyle=m.c;ctx.globalAlpha=/kõnd|ümber|parki/.test(l.t)?0.6:0.85;ctx.lineWidth=(/kõnd|ümber|parki/.test(l.t)?2:4)*dp;ctx.setLineDash(/kõnd|ümber|parki/.test(l.t)?[3*dp,4*dp]:[]);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;if(l.st){const c=polyLen(l.p);for(const s of l.st){let k=1;while(k<c.length-1&&c[k]<s)k++;const g=(s-c[k-1])/((c[k]-c[k-1])||1),q=[l.p[k-1][0]+(l.p[k][0]-l.p[k-1][0])*g,l.p[k-1][1]+(l.p[k][1]-l.p[k-1][1])*g],[a,b]=W2S(q[0],q[1]);ctx.beginPath();ctx.arc(a+off,b+off,3.5*dp,0,7);ctx.fillStyle='#0E1116';ctx.fill();ctx.lineWidth=1.6*dp;ctx.strokeStyle=m.c;ctx.stroke()}}}});
+ for(const[i,q]of[RD.home,RD.door].entries()){const[a,b]=W2S(q[0],q[1]);ctx.fillStyle='#fff';ctx.font=`700 ${13*dp}px Inter,sans-serif`;ctx.fillText(i?(RD.dl||'TTÜ'):(RD.hl||'Kodu, Kärberi'),a+12*dp,b-10*dp);ctx.beginPath();ctx.rect(a-6*dp,b-6*dp,12*dp,12*dp);ctx.fill()}
+ const tot=m=>m.legs.reduce((s,l)=>s+l.m,0);let done=true;
+ RD.modes.forEach(m=>{let acc=0;for(const l of m.legs){if(/ümber/.test(l.t)){const q=l.p[0],[a,b]=W2S(q[0],q[1]),act=t>=acc&&t<acc+l.m,pl=act?1+0.35*Math.sin(performance.now()/180):1;
+   ctx.beginPath();ctx.arc(a,b,22*dp*pl,0,7);ctx.fillStyle=act?'rgba(255,80,60,.28)':'rgba(255,80,60,.14)';ctx.fill();ctx.lineWidth=2.5*dp;ctx.strokeStyle='#FF5A3C';ctx.setLineDash([5*dp,4*dp]);ctx.stroke();ctx.setLineDash([]);
+   const txt=act?`⇄ ÜMBERISTUMINE · veel ${Math.ceil(acc+l.m-t)} min`:`⇄ ${Math.round(l.m)} min`;ctx.font=`800 ${(act?15:12)*dp}px Inter,sans-serif`;const w=ctx.measureText(txt).width;
+   ctx.fillStyle=act?'#FF5A3C':'rgba(14,17,22,.9)';ctx.beginPath();ctx.roundRect(a-w/2-8*dp,b-48*dp,w+16*dp,24*dp,6*dp);ctx.fill();if(!act){ctx.strokeStyle='#FF5A3C';ctx.lineWidth=1.5*dp;ctx.stroke()}
+   ctx.fillStyle='#fff';ctx.textAlign='center';ctx.fillText(txt,a,b-31*dp);ctx.textAlign='left'}acc+=l.m}});
+ RD.modes.forEach((m,mi)=>{const T=tot(m),tt=Math.min(t,T);const[p,act]=rpos(m,tt);const[a,b]=W2S(p[0],p[1]);if(t<T)done=false;
+  ctx.beginPath();ctx.arc(a,b,15*dp,0,7);ctx.fillStyle=m.c;ctx.fill();ctx.lineWidth=2.5*dp;ctx.strokeStyle='#fff';ctx.stroke();ctx.save();ctx.translate(a-10.5*dp,b-10.5*dp);ctx.scale(0.875*dp,0.875*dp);ctx.fillStyle='#0E1116';ctx.fill(ICON2D[micon(m.n)],'evenodd');ctx.restore();
+  rows+=`<div class="rr${t>=T?' fin':''}">${isvg(micon(m.n),m.c)}<span class="rn">${m.n}</span><span class="ra" style="${/ümber/.test(act)&&t<T?'color:#FF5A3C;font-weight:800':''}">${t>=T?'kohal ✓':(/ümber/.test(act)?'⇄ ':'')+act}</span><b>${fmt(tt,0)} min</b><div class="rb"><div style="width:${100*tt/RD.tmax}%;background:${m.c}"></div><div class="rt" style="left:${100*T/RD.tmax}%"></div></div></div>`});
+ const clk=7*60+30+Math.min(t,RD.tmax);$('racein').innerHTML=`<div class="rh">${RD.name||'Kodu → TTÜ'} tipptunnil · kell <b>${String(Math.floor(clk/60)).padStart(2,'0')}:${String(Math.floor(clk%60)).padStart(2,'0')}</b></div>${rows}<div class="pf">uksest ukseni · animatsioon 1 s = ${RSPD} min</div>`;
+ if(done&&t>RD.tmax+10)RACE.t0=performance.now()}
+function draw(){drawScene();if(SNAP.width!==cv.width||SNAP.height!==cv.height){SNAP.width=cv.width;SNAP.height=cv.height}sctx.drawImage(cv,0,0);if(!RACE)drawVeh()}
+function drawScene(){if(READY)save();
+ ctx.fillStyle='#161C24';ctx.fillRect(0,0,cv.width,cv.height);if(!D)return;
+ ctx.fillStyle='#0B1824';poly(D.sea,1);ctx.fill();poly(D.lakes,1);ctx.fill();
+ if(!SUB){buildSub();mkPal()}const sz=100*view.s,S=SUB;
+ for(let i=0;i<S.m;i++){const[a,b]=W2S(S.x[i],S.y[i]);if(a<-sz||b<-sz||a>cv.width+sz||b>cv.height+sz)continue;let col=null;
+  if(gShow&&vm!=='rahv'&&!RACE){let f=0,f0=0;for(let k=0;k<4;k++){const j=S.b[4*i+k];if(j<0)continue;const w=S.w[4*i+k];f+=w*gShow[j];f0+=w*F0[j]}
+   if(vm==='pot'||vm==='flow'){if(f>FMIN){const t=Math.pow(Math.min((f-FMIN)/(FREF-FMIN),1),0.6);col=vm==='flow'?TPALD[Math.round(t*127)]:TPAL[Math.round(t*127)]}}
+   else{const g=f0>0?100*(f/f0-1):0;if(g>0.5)col=TPAL[Math.round((0.12+0.88*Math.min(g/35,1))*127)]}}
+  if(!col){if(!S.p[i])continue;const t=Math.min(Math.sqrt(S.p[i]/100),1);col=`rgba(150,165,185,${0.05+0.25*t})`}
+  ctx.fillStyle=col;ctx.fillRect(a-sz/2,b-sz/2,sz*0.92,sz*0.92)}
+ if(HIMG){const[a,b]=W2S(484000,6619000),[c,d]=W2S(612000,6539000);ctx.globalAlpha=0.85;ctx.drawImage(HIMG,a,b,c-a,d-b);ctx.globalAlpha=1}
+ if(BIMG){const[x0,y0,x1,y1]=D.bimg;const[a,b]=W2S(x0,y1),[c,d]=W2S(x1,y0);ctx.globalAlpha=0.85;ctx.drawImage(BIMG,a,b,c-a,d-b);ctx.globalAlpha=1}
+ ctx.strokeStyle='#3A414C';ctx.lineWidth=1*devicePixelRatio;poly(D.border,0);ctx.stroke();
+ ctx.strokeStyle='#2E3642';poly(D.roads,0);ctx.stroke();
+ ctx.strokeStyle='#6B7482';ctx.lineWidth=1*devicePixelRatio;ctx.setLineDash([3*devicePixelRatio,4*devicePixelRatio]);poly(D.kov,0);ctx.stroke();ctx.setLineDash([]);
+ ctx.strokeStyle='rgba(230,231,232,.75)';ctx.lineWidth=2.2*devicePixelRatio;poly(D.harju,1);ctx.stroke();
+ ctx.font=`600 ${11*devicePixelRatio}px Inter,sans-serif`;ctx.fillStyle='rgba(230,231,232,.55)';ctx.textAlign='center';for(const[nm,x,y]of D.kovn){if(nm==='Tallinn')continue;const[a,b]=W2S(x,y);ctx.fillText(nm.toUpperCase(),a,b)}ctx.textAlign='left';
+ ctx.strokeStyle='#3FBF8F';ctx.lineWidth=1.8*devicePixelRatio;ctx.lineCap='round';poly(D.tram,0);ctx.stroke();
+ for(const[nm,x,y]of D.tstops){const[a,b]=W2S(x,y);ctx.beginPath();ctx.arc(a,b,(view.s>0.07?3.6:2.6)*devicePixelRatio,0,7);ctx.fillStyle='#0E1116';ctx.fill();ctx.lineWidth=1.6*devicePixelRatio;ctx.strokeStyle='#3FBF8F';ctx.stroke();if(view.s>0.11){ctx.fillStyle='#7FE0B8';ctx.font=`${10*devicePixelRatio}px Inter,sans-serif`;ctx.fillText(nm,a+5*devicePixelRatio,b+11*devicePixelRatio)}}
+ if(BLN&&D.veh){ctx.strokeStyle='rgba(255,213,79,.5)';ctx.lineWidth=1.4*devicePixelRatio;poly(D.veh.filter(o=>o.k==='bus').map(o=>o.p),0);ctx.stroke()}
+ ctx.strokeStyle='#8FA8FF';ctx.lineWidth=2*devicePixelRatio;ctx.lineCap='round';poly(D.rail,0);ctx.stroke();
+ ctx.font=`${11*devicePixelRatio}px Inter,sans-serif`;
+ const ALL=[...lines];if(cur.length)ALL.push({mode,st:cur,vt:vtype});HUB=makeHubs(ALL);
+ for(const[ri,[nm,x0,y0]]of D.rstops.entries()){const[x,y]=hp('r',ri,[x0,y0]);const[a,b]=W2S(x,y);if(HUB.map.has('r:'+ri)){if(view.s>0.07){ctx.fillStyle='#8FA8FF';ctx.fillText(nm,a+12*devicePixelRatio,b-10*devicePixelRatio)}continue}ctx.beginPath();ctx.arc(a,b,3*devicePixelRatio,0,7);ctx.fillStyle='#0E1116';ctx.fill();ctx.lineWidth=1.5*devicePixelRatio;ctx.stroke();
+  if(view.s>0.07){ctx.fillStyle='#8FA8FF';ctx.fillText(nm,a+6*devicePixelRatio,b-5*devicePixelRatio)}}
+ if(TUN){const[a,b]=W2S(TUN.x,TUN.y),[c,d]=W2S(TUN.x+2500,6600000);ctx.setLineDash([10*devicePixelRatio,6*devicePixelRatio]);ctx.strokeStyle='#E040FB';ctx.lineWidth=4*devicePixelRatio;ctx.beginPath();ctx.moveTo(a,b);ctx.bezierCurveTo(a,b-(b-d)*0.4,c,d+(b-d)*0.3,c,d);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#E040FB';ctx.font=`800 ${13*devicePixelRatio}px Inter,sans-serif`;ctx.fillText('Talsinki tunnel → Helsingi ~30 min',c+8*devicePixelRatio,d+16*devicePixelRatio);ctx.beginPath();ctx.arc(a,b,8*devicePixelRatio,0,7);ctx.fill()}
+ ctx.setLineDash([4,4]);ctx.strokeStyle='#F26B2155';ctx.lineWidth=1*devicePixelRatio;poly(D.center,1);ctx.stroke();ctx.setLineDash([]);
+if(false){const F=feederNet();ctx.lineCap='round';for(const pass of[0,1]){ctx.strokeStyle=pass?'rgba(255,213,79,.75)':'rgba(14,17,22,.7)';ctx.lineWidth=(pass?1.6:3.6)*devicePixelRatio;poly(F,0);ctx.stroke()}}
+ ctx.globalAlpha=computed?1:0.45;lines.forEach((L,i)=>drawLine(L,0,i));ctx.globalAlpha=1;if(cur.length)drawLine({mode,st:cur,vt:vtype},1,lines.length);ctx.globalAlpha=computed?1:0.6;drawHubs();ctx.globalAlpha=1;
+}
+let drag=null,moved=0;
+let sdrag=null,scand=null;
+function hitStation(e){const r=cv.getBoundingClientRect(),px=(e.clientX-r.left)*devicePixelRatio,py=(e.clientY-r.top)*devicePixelRatio;let best=null,bd=14*devicePixelRatio;
+ lines.forEach((L,li)=>L.st.forEach((p,i)=>{const q=hp(li,i,p);const[a,b]=W2S(q[0],q[1]);const d=Math.hypot(a-px,b-py);if(d<bd){bd=d;best={L,i}}}));return best}
+const PT=new Map();let pinch=null;
+cv.addEventListener('pointerdown',e=>{PT.set(e.pointerId,[e.clientX,e.clientY]);if(PT.size===2){const[a,b]=[...PT.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),s:view.s};drag=null;sdrag=null}},true);
+cv.addEventListener('pointermove',e=>{if(!PT.has(e.pointerId))return;PT.set(e.pointerId,[e.clientX,e.clientY]);if(pinch&&PT.size===2){const[a,b]=[...PT.values()],r=cv.getBoundingClientRect(),mx=((a[0]+b[0])/2-r.left)*devicePixelRatio,my=((a[1]+b[1])/2-r.top)*devicePixelRatio,w=S2W(mx,my);
+ view.s=pinch.s*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch.d;const w2=S2W(mx,my);view.cx+=w[0]-w2[0];view.cy+=w[1]-w2[1];view.z=view.s/baseS();moved=99;draw();e.stopImmediatePropagation()}},true);
+const pend=e=>{PT.delete(e.pointerId);if(PT.size<2&&pinch){pinch=null;moved=99;drag=null}};cv.addEventListener('pointerup',pend,true);cv.addEventListener('pointercancel',pend,true);
+cv.onpointerdown=e=>{if(PT.size>1)return;moved=0;cv.setPointerCapture(e.pointerId);const s=ext?null:hitStation(e);sdrag=null;scand=s&&!cur.length?s:null;drag=[e.clientX,e.clientY,view.cx,view.cy]};
+cv.onpointermove=e=>{if(scand&&drag&&Math.hypot(e.clientX-drag[0],e.clientY-drag[1])>6){sdrag=scand;scand=null;drag=null;cv.style.cursor='grabbing'}if(sdrag){const r=cv.getBoundingClientRect();const w=S2W((e.clientX-r.left)*devicePixelRatio,(e.clientY-r.top)*devicePixelRatio);moved=1;sdrag.L.st[sdrag.i]=w;draw();return}
+ if(!drag){cv.style.cursor=!cur.length&&hitStation(e)?'grab':'crosshair';return}const dx=(e.clientX-drag[0])*devicePixelRatio,dy=(e.clientY-drag[1])*devicePixelRatio;moved=Math.max(moved,Math.hypot(dx,dy));if(moved>6){view.cx=drag[2]-dx/view.s;view.cy=drag[3]+dy/view.s;draw()}};
+cv.onpointerup=e=>{if(sdrag){const p=sdrag.L.st[sdrag.i];const DL=sdrag.L;fitPath(DL);sdrag=null;cv.style.cursor='grab';if(moved){listLines();snapStreets(DL).catch(()=>{}).then(()=>{if(computed)recompute([p]);else draw()})}return}
+ if(scand&&!cur.length&&moved<=6){const s=scand;scand=null;drag=null;startFrom(s);return}scand=null;
+ if(drag&&moved<=6){const r=cv.getBoundingClientRect();const w=S2W((e.clientX-r.left)*devicePixelRatio,(e.clientY-r.top)*devicePixelRatio);
+  if(!ext&&!cur.length&&mode==='tramm'){let best=null,bd=14/view.s*devicePixelRatio;for(const s of D.tstops){const d=Math.hypot(s[1]-w[0],s[2]-w[1]);if(d<bd){bd=d;best=s}}if(best){setExt(true)}}
+  if(ext&&!cur.length){let best=null,bd=900;for(const s of D.tstops){const d=Math.hypot(s[1]-w[0],s[2]-w[1]);if(d<bd){bd=d;best=s}}
+   if(!best){$('tip').textContent='Pikendamiseks klõpsa olemasoleva trammiliini peatuse lähedal.';drag=null;return}cur.push([best[1],best[2]]);extFrom=best[0];draw();drag=null;return}
+  const last=cur[cur.length-1];if(!last||Math.hypot(w[0]-last[0],w[1]-last[1])>150){cur.push(w);if(!DRAWING)setDraw(true);draw();live()}}drag=null};
+cv.ondblclick=e=>{e.preventDefault();finish();setDraw(false)};
+cv.onwheel=e=>{e.preventDefault();setTimeout(()=>{view.z=view.s/baseS()},0);const r=cv.getBoundingClientRect();const px=(e.clientX-r.left)*devicePixelRatio,py=(e.clientY-r.top)*devicePixelRatio;const w=S2W(px,py);view.s*=e.deltaY<0?1.15:1/1.15;const w2=S2W(px,py);view.cx+=w[0]-w2[0];view.cy+=w[1]-w2[1];draw()};
+$('undo').onclick=()=>{cur.pop();draw();live()};$('fin').onclick=()=>{finish();setDraw(false)};
+addEventListener('keydown',e=>{if(e.key==='Enter'){finish();setDraw(false)}if(e.key==='Escape'&&DRAWING)setDraw(false);if(e.key==='Escape'){cur=[];draw();live()}if(e.key==='Backspace'&&cur.length){cur.pop();draw();live()}});
+$('vms').onclick=e=>{const b=e.target.closest('button');if(!b)return;vm=b.dataset.m;[...$('vms').children].forEach(x=>x.setAttribute('aria-pressed',x===b));draw()};
+function kspd(k){let L=0,T=0;for(const o of D.veh||[]){if(o.k!==k)continue;const l=o.c[o.c.length-1]-o.c[0];if(k==='rail'&&l>60000)continue;L+=l;T+=o.ta[o.ta.length-1]}return T?Math.round(L/1000/(T/3600)):0}
+function vlegend(){VSPD.rail=kspd('rail');VSPD.tram=kspd('tram');VSPD.bus=kspd('bus');const ms=computed?[...new Set(lines.map(L=>L.mode))]:[];const it=[...ms.map(k=>[MODES[k].c,MODES[k].n,MODES[k].v]),['#8FA8FF','Elron rong',VSPD.rail],['#3FBF8F','Tramm täna',VSPD.tram],...(BON?[['#FFD54F','Buss täna',VSPD.bus]]:[])];
+ $('vleg').innerHTML=(false?`<div style="margin-bottom:4px"><b>Viimane miil</b><br><span><i style="background:#FFD54F;border-radius:2px"></i>toitebussiliinid jaama</span><span><i style="background:#F26B21"></i>rong jaamas: haardeala pulss</span></div>`:'')+`<b>Liikuvad sõidukid</b> · kell <b id="vclk" style="color:var(--or);font-size:15px">07:00</b> · 1 s = 1 min · sõiduplaani järgi<br>`+it.map(([c,nm,v])=>`<span><i style="background:${c}"></i>${nm} <b>${v} km/h</b></span>`).join('');$('vleg').style.display=VON?'block':'none'}
+function pendingUI(){$('go').style.display=computed?'none':'block';$('go2').textContent=computed?'Arvuta uuesti':'▶ Arvuta potentsiaal'}
+$('go').onclick=$('go2').onclick=()=>{anim++;gShow=F0.slice();kv=today;renderKPI(kv);draw();recompute(null,1)};
+$('def').onclick=()=>{try{localStorage.removeItem(SK)}catch(e){}location.reload()};
+$('extb').onclick=()=>setExt(!ext);
+$('vonb').onclick=$('vmap').onclick=()=>{VON=!VON;$('vonb').setAttribute('aria-pressed',VON);$('vonb').textContent='Liikuvad sõidukid: '+(VON?'sees':'väljas');$('vmap').setAttribute('aria-pressed',VON);vlegend();draw()};
+$('pop').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;PTAB=b.dataset.t;renderKPI(kv||today)};
+$('bmap').onclick=()=>{BON=!BON;BLN=BON;$('bmap').setAttribute('aria-pressed',BON);buildVeh();vlegend();draw()};
+const rb=i=>{if(RACE&&RACE.i===i){stopRace()}else{if(RACE)stopRace();startRace(i)}[$('rbtn'),$('rbtn2')].forEach((b,k)=>{const on=RACE&&RACE.i===k;b.classList.toggle('on',!!on);b.textContent=(on?'■ ':'▶ ')+(k?'Ülemiste → Stroomi':'Kärberi → TTÜ')})};$('rbtn').onclick=()=>{$('mb').classList.remove('open');rb(0)};$('rbtn2').onclick=()=>{$('mb').classList.remove('open');rb(1)};$('rstop').onclick=e=>{{stopRace();[$('rbtn'),$('rbtn2')].forEach((b,k)=>{b.classList.remove('on');b.textContent='▶ '+(k?'Ülemiste → Stroomi':'Kärberi → TTÜ')})}};
+$('fsb').onclick=()=>{const el=document.documentElement;try{if(document.fullscreenElement)document.exitFullscreen();else (el.requestFullscreen||el.webkitRequestFullscreen).call(el).then(()=>{try{screen.orientation.lock('landscape')}catch(e){}}).catch(()=>{$('fsb').title='Pööra telefon rõhtsaks'})}catch(e){$('fsb').title='Pööra telefon rõhtsaks'}};
+$('feedb').onclick=()=>{FEED=!FEED;$('feedb').setAttribute('aria-pressed',FEED);CMP={};vlegend();if(computed)recompute();else draw()};
+$('gateb').onclick=()=>setGates(!GATES);
+let DRAWING=false;
+function setDraw(on){DRAWING=on;document.querySelector('.app').classList.toggle('drawing',on);$('addl').parentNode.style.display=on?'none':'flex';$('drawrow').style.display=on?'flex':'none';$('tip').textContent=on?'Uus '+MODES[mode].n.toLowerCase()+'liin: klõpsa kaardil jaamad järjest. Tüüpi saad vahetada paremal. „Lõpeta liin“ või topeltklõps salvestab.':TIP0;if(!on){cur=[];draw()}}
+$('addl').onclick=()=>{CONT=null;BR=null;cur=[];setDraw(true)};$('okl').onclick=()=>{finish();setDraw(false)};$('cxl').onclick=()=>{CONT=null;BR=null;setDraw(false);live()};
+$('tunr').onclick=e=>{const b=e.target.closest('button');if(b)setTun(b.dataset.k)};
+$('mbt').onclick=()=>{$('mb').classList.toggle('open')};$('fabadd').onclick=()=>{$('mb').classList.remove('open');$('addl').click()};
+$('dmodes').innerHTML=Object.entries(MODES).map(([k,m])=>`<button data-k="${k}" aria-pressed="${k===mode}"><i style="background:${m.c}"></i>${m.n}</button>`).join('');
+$('dvts').innerHTML=Object.entries(VTN).map(([k,v])=>`<button data-v="${k}" aria-pressed="${k===vtype}">${v}</button>`).join('');
+$('dmodes').onclick=e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.k)};$('dvts').onclick=e=>{const b=e.target.closest('button');if(b)setVt(b.dataset.v)};
+$('dundo').onclick=()=>{cur.pop();draw();live()};$('dcx').onclick=()=>$('cxl').click();$('dok').onclick=()=>$('okl').click();
+$('mpres').innerHTML=Object.keys(PRE).map(k=>`<button data-p="${k}">${k}</button>`).join('')+'<button data-p="">Tühjenda</button>';
+$('mpres').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('mb').classList.remove('open');$('pres').onclick({target:b})};
+$('scn').innerHTML='<button id="backb" class="rs bk" style="display:none">← Tagasi</button><span>Lahendus:</span><button data-p="" class="rs">↺ Tühi</button>'+Object.keys(PRE).map(k=>`<button data-p="${k}">${k.replace(' (Rae vald)','').replace(' (Paldiski mnt)','').replace(' (linna plaan)','')}</button>`).join('');
+$('scn').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='backb'){goBack();return}pushHist();[...$('scn').querySelectorAll('button')].forEach(x=>x.classList.toggle('on',x===b));if(RACE)stopRace();if(DRAWING)setDraw(false);CONT=null;BR=null;lines=[];cur=[];$('mb').classList.remove('open');$('pres').onclick({target:b});setTimeout(()=>{if(!RACE){anim++;gShow=F0.slice();kv=today;if(lines.length)recompute(null,1);else{computed=false;Tbase=T0;renderKPI(today);pendingUI();draw()}}},400)};
+$('qmr').onclick=e=>{const b=e.target.closest('button');if(!b)return;QMODE=b.dataset.q;[...$('qmr').children].forEach(x=>x.setAttribute('aria-pressed',x===b));rebase(QMODE==='inim'?'Väli inimestest: elanikud + töökohad'+(GATES?' + lennu- ja laevareisijad':''):'Väli hoonete mahust',[[542856,6588952]])};
+function inMode(){return !!(RACE||DRAWING||ext||vm==='flow'||document.fullscreenElement||$('mb').classList.contains('open'))}
+function exitAll(){if(RACE){stopRace();[$('rbtn'),$('rbtn2')].forEach((b,k)=>{b.classList.remove('on');b.textContent='▶ '+(k?'Ülemiste → Stroomi':'Kärberi → TTÜ')})}
+ if(ext)setExt(false);if(DRAWING){CONT=null;BR=null;setDraw(false)}if(vm==='flow'){vm='pot';[...$('vms').children].forEach(x=>x.setAttribute('aria-pressed',x.dataset.m==='pot'))}
+ $('mb').classList.remove('open');try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}draw();syncExit();if(!computed&&lines.length)setTimeout(()=>recompute(null,1),300)}
+function syncExit(){$('exitb').style.display=inMode()?'block':'none'}setInterval(syncExit,300);
+$('exitb').onclick=exitAll;$('mbdone').onclick=()=>{$('mb').classList.remove('open');if(DRAWING){if(cur.length>=2)$('okl').click();else setDraw(false)}else if(lines.length&&!computed)recompute(null,1);window.scrollTo({top:0,behavior:'smooth'})};
+$('clear').onclick=()=>{pushHist();anim++;lines=[];cur=[];computed=true;Tbase=T0;gShow=F0.slice();kv=today;renderKPI(today);listLines();pendingUI();draw()};
+$('reset').onclick=()=>{anim++;computed=false;Tbase=T0;gShow=F0.slice();kv=today;renderKPI(kv);phase('');pendingUI();draw()};
+let SG=null;
+function loadStreets(){if(SG)return Promise.resolve(SG);return fetch('streets.json').then(r=>r.json()).then(j=>{const N=j.n.length,adj=Array.from({length:N},()=>[]);
+ j.e.forEach((e,k)=>{adj[e[0]].push([e[1],e[2],k,0]);adj[e[1]].push([e[0],e[2],k,1])});const xs=new Float64Array(N),ys=new Float64Array(N);j.n.forEach((p,i)=>{xs[i]=p[0];ys[i]=p[1]});SG={n:j.n,e:j.e,adj,xs,ys};return SG})}
+function nearNode(x,y){let b=0,bd=1e18;for(let i=0;i<SG.n.length;i++){const d=(SG.xs[i]-x)**2+(SG.ys[i]-y)**2;if(d<bd){bd=d;b=i}}return b}
+function route(a,b){const N=SG.n.length,dist=new Float64Array(N).fill(Infinity),prev=new Int32Array(N).fill(-1),pe=new Int32Array(N),pd=new Int8Array(N);const hp=[[0,a]];dist[a]=0;
+ while(hp.length){let mi=0;for(let i=1;i<hp.length;i++)if(hp[i][0]<hp[mi][0])mi=i;const[d,u]=hp[mi];hp[mi]=hp[hp.length-1];hp.pop();if(d>dist[u])continue;if(u===b)break;
+  for(const[v,w,k,dir]of SG.adj[u]){const nd=d+w;if(nd<dist[v]){dist[v]=nd;prev[v]=u;pe[v]=k;pd[v]=dir;hp.push([nd,v])}}}
+ if(prev[b]<0&&a!==b)return null;const out=[];let v=b;while(v!==a){const e=SG.e[pe[v]],mid=[];for(let i=0;i<e[3].length;i+=2)mid.push([e[3][i],e[3][i+1]]);if(pd[v]===0)mid.reverse();out.push(SG.n[v],...mid);v=prev[v]}out.push(SG.n[a]);return out.reverse()}
+async function snapStreets(L){if(!(L.mode==='tramm'||L.mode==='kiirtramm'||L.mode==='buss'))return;await loadStreets();const path=[L.st[0].slice()],ch=[0];
+ for(let i=1;i<L.st.length;i++){const a=nearNode(L.st[i-1][0],L.st[i-1][1]),b=nearNode(L.st[i][0],L.st[i][1]);const r=route(a,b);if(r)path.push(...r.map(p=>p.slice()));path.push(L.st[i].slice());ch.push(path.length-1)}
+ L.path=path;L.ch=ch}
+const HIST=[];
+function snapLines(){return lines.map(L=>({name:L.name,mode:L.mode,vt:L.vt,ext:L.ext,v:L.v,st:L.st.map(p=>p.slice()),path:L.path?L.path.map(p=>p.slice()):null,ch:L.ch?L.ch.slice():null}))}
+function pushHist(){HIST.push({lines:snapLines(),scn:[...$('scn').querySelectorAll('button.on')].map(b=>b.dataset.p)});if(HIST.length>30)HIST.shift();syncBack()}
+function syncBack(){const b=$('backb');if(b)b.style.display=HIST.length?'inline-block':'none'}
+function goBack(){const s=HIST.pop();if(!s)return;if(RACE)stopRace();if(DRAWING)setDraw(false);CONT=null;BR=null;cur=[];
+ lines=s.lines.map(o=>{const L={name:o.name,mode:o.mode,vt:o.vt,ext:o.ext,st:o.st};if(o.v)L.v=o.v;if(o.path){L.path=o.path;L.ch=o.ch}return L});
+ [...$('scn').querySelectorAll('button')].forEach(b=>b.classList.toggle('on',s.scn.includes(b.dataset.p)));listLines();syncBack();
+ anim++;gShow=F0.slice();kv=today;if(lines.length)recompute(null,1);else{computed=false;Tbase=T0;renderKPI(today);pendingUI();draw()}}
+let CONT=null,BR=null;const TIP0=$('tip').textContent;
+function finish(){if(cur.length>=2){pushHist();let L,org=cur.slice();
+  if(CONT){L=CONT.L;const add=cur.slice(1);if(CONT.atStart)L.st=add.reverse().concat(L.st);else L.st=L.st.concat(add);delete L.path;delete L.ch;}
+  else if(BR){L={name:BR.L.name+' (haru)',mode:BR.L.mode,st:cur,vt:BR.L.vt||vtype,ext:BR.L.ext};lines.push(L)}
+  else{L=ext?{name:'Trammi pikendus ('+extFrom+')',mode:'tramm',st:cur,vt:'maa',ext:true}:{name:MODES[mode].n+' '+(lines.length+1),mode,st:cur,vt:vtype};lines.push(L)}
+  if(ext)setExt(false);CONT=null;BR=null;cur=[];$('tip').textContent=TIP0;listLines();busy(1);snapStreets(L).catch(()=>{}).then(()=>recompute(org))}else{cur=[];CONT=null;BR=null;draw();live()}}
+function startFrom(s){const L=s.L,i=s.i;mode=L.mode;[...$('modes').children].forEach(x=>x.setAttribute('aria-pressed',x.dataset.k===mode));
+ if(i===0||i===L.st.length-1){CONT={L,atStart:i===0};$('tip').textContent='Liini „'+L.name+'“ jätkamine: klõpsa uued peatused, topeltklõps lõpetab.'}
+ else{BR={L};$('tip').textContent='Haru liinist „'+L.name+'“: klõpsa uued peatused, topeltklõps lõpetab.'}
+ cur=[L.st[i].slice()];DRAWING=true;document.querySelector('.app').classList.add('drawing');$('addl').parentNode.style.display='none';$('drawrow').style.display='flex';draw()}
+function listLines(){setTimeout(()=>{if(READY){buildVeh();vlegend()}},0);$('lines').innerHTML=lines.map((L,i)=>`<li><i style="background:${MODES[L.mode].c}"></i><span>${esc(L.name)} · ${MODES[L.mode].n.toLowerCase()}${L.vt&&L.vt!=='auto'?' · '+VTN[L.vt].toLowerCase():''} · ${L.st.length} jaama</span><button data-i="${i}" aria-label="Kustuta">✕</button></li>`).join('')||'<li><span style="color:var(--mu)">Liine pole veel. Joonista või vali valmislahendus.</span></li>'}
+$('lines').onclick=e=>{const b=e.target.closest('button');if(!b)return;pushHist();lines.splice(+b.dataset.i,1);listLines();if(computed)recompute();else{draw();pendingUI()}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// geomeetria
+function inPoly(x,y){for(const p of D.center){let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const[xi,yi]=p[i],[xj,yj]=p[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}if(c)return true}return false}
+function lineKm(L){const o={tunnel:0,kanal:0,estakaad:0,maa:0},d=chain(L);for(let i=1;i<L.st.length;i++)o[segType(L,i)]+=(d[i]-d[i-1])/1000;return o}
+// mudel
+const PEN=2.5,LUT=new Float32Array(256);for(let i=0;i<256;i++)LUT[i]=Math.exp(-i/15);
+function blk(x,y){let b=0,bd=1e18;for(let i=0;i<n;i++){const d=(X[i]-x)**2+(Y[i]-y)**2;if(d<bd){bd=d;b=i}}return b}
+function apply(T,L){const m=MODES[L.mode],st=L.st,k=st.length,b=st.map(p=>blk(p[0],p[1]));
+ const d=chain(L);
+ const vm=(L.v||m.v)*1000/60;const ride=(s,t)=>Math.abs(d[s]-d[t])/vm;
+ const A=new Float32Array(n*k),E=new Float32Array(k*n);
+ for(let s=0;s<k;s++){const bs=b[s];for(let i=0;i<n;i++){const dd=Math.hypot(X[i]-st[s][0],Y[i]-st[s][1]);let w=dd*1.3/83,wa=w;if(FEED&&m.v>=30){if(dd>500&&dd<3500)w=Math.min(w,4+2.5+dd*1.3/300+1);wa=w;if(dd<4000)wa=Math.min(wa,2+dd*1.3/250);if((s===0||s===k-1)&&dd<8000)wa=Math.min(wa,5+dd*1.3/500)}
+  A[i*k+s]=Math.min(T[i*n+bs],wa)+m.hw/2+(L.ext?0:(m.pen??PEN));E[s*n+i]=Math.min(T[bs*n+i],w)}}
+ const M=new Float32Array(n*k);
+ for(let i=0;i<n;i++)for(let t=0;t<k;t++){let best=1e9;for(let s=0;s<k;s++){if(s===t)continue;const v=A[i*k+s]+ride(s,t);if(v<best)best=v}M[i*k+t]=best}
+ const Tn=T.slice();
+ for(let i=0;i<n;i++){const row=i*n;for(let t=0;t<k;t++){const mv=M[i*k+t];if(mv>=255)continue;const eo=t*n;for(let j=0;j<n;j++){const v=mv+E[eo+j];if(v<Tn[row+j])Tn[row+j]=v}}}
+ return Tn}
+function field(T){const F=new Float32Array(n);const tb=TUN?blk(TUN.x,TUN.y):-1,qh=TUN?QHEL():0;for(let i=0;i<n;i++){let s=0;const r=i*n;for(let j=0;j<n;j++)s+=Q[j]*LUT[Math.min(255,T[r+j]|0)];if(tb>=0)s+=qh*LUT[Math.min(255,(T[r+tb]|0)+TUN.tt)];F[i]=s}return F}
+let VIR=-1,KAR=-1,TTU=-1,LASTCOL=null,COL0=null,COLC=null,COLN=null;
+function access(T){if(VIR<0){VIR=blk(542856,6588952);KAR=blk(550896,6590208);TTU=blk(537996,6584192)}
+ let sT=0,pT=0,vir=0,dsum=0,tsum=0,bn=0,bs=0;
+ for(let i=0;i<n;i++){if(!P[i]||!TL[i])continue;let c=0;const r=i*n;for(let j=0;j<n;j++)if(T[r+j]<=30)c+=P[j];sT+=P[i]*c;pT+=P[i];if(T[r+VIR]<=30)vir+=P[i];{const dd=T0[r+VIR]-T[r+VIR];if(dd>=5){bn+=P[i];bs+=P[i]*dd}}
+  for(let j=(i%3);j<n;j+=3){if(!TL[j]||!P[j])continue;const d=Math.hypot(X[i]-X[j],Y[i]-Y[j]);if(d<3000)continue;const w=P[i]*P[j];dsum+=w*d;tsum+=w*T[r+j]}}
+ const col=new Float32Array(n);for(let i=0;i<n;i++)col[i]=T[i*n+VIR];LASTCOL=col;
+ return{cT:sT/pT,vir,spd:dsum/1000/(tsum/60),kt:T[KAR*n+TTU],bn,bm:bn?bs/bn:0}}
+function conn30(T){let s=0;for(let i=0;i<n;i++){if(!P[i])continue;let c=0;const r=i*n;for(let j=0;j<n;j++)if(T[r+j]<=30)c+=P[j];s+=P[i]*c}return s/PS}
+let today=null,PST=1,PS=0,Tbase=null,gShow=null,kv=null,anim=0,DEN=null;
+let MSC=null;const MS0=0.45,MSS=15;
+function modal(T){if(!DEN){DEN=new Float32Array(n);for(let i=0;i<n;i++){const r=i*n;let s=0;for(let j=0;j<n;j++)s+=W[j]*LUT[Math.min(255,T0[r+j]|0)];DEN[i]=s}}
+ const share=c=>{let a=0,b=0;for(let i=0;i<n;i++){if(!P[i]||!DEN[i]||!TL[i])continue;const r=i*n,f=P[i]/DEN[i];for(let j=0;j<n;j+=2){const dm=f*W[j]*LUT[Math.min(255,T0[r+j]|0)];if(dm<=0)continue;a+=dm/(1+Math.exp((T[r+j]-TC[r+j]-c)/MSS));b+=dm}}return a/b};
+ if(MSC===null){let lo=-60,hi=60;for(let k=0;k<30;k++){const m=(lo+hi)/2;if(share(m)<MS0)lo=m;else hi=m}MSC=(lo+hi)/2}return share(MSC)}
+function benefit(T1){if(!DEN){DEN=new Float32Array(n);for(let i=0;i<n;i++){const r=i*n;let s=0;for(let j=0;j<n;j++)s+=W[j]*LUT[Math.min(255,T0[r+j]|0)];DEN[i]=s}}
+ let h=0;for(let i=0;i<n;i++){if(!P[i]||!DEN[i])continue;const r=i*n,f=0.25*P[i]/DEN[i];
+ for(let j=0;j<n;j++){const dt=T0[r+j]-T1[r+j];if(dt<=0.01)continue;const dm=f*W[j]*LUT[Math.min(255,T0[r+j]|0)];
+  const p0=0.5/(1+Math.exp((T0[r+j]-TC[r+j]+3)/6))+0.5,p1=0.5/(1+Math.exp((T1[r+j]-TC[r+j]+3)/6))+0.5;h+=dm*(p0*dt+0.5*(p1-p0)*dt)}}return h/60}
+const k0=v=>Math.abs(v)<10000?fmt(Math.abs(v)<100?Math.round(v):Math.round(v/10)*10):fmt(Math.round(v/1000))+' 000';function fmt(v,d=0){return v.toLocaleString('et-EE',{maximumFractionDigits:d,minimumFractionDigits:d})}
+const busy=o=>$('busy').style.display=o?'block':'none';
+function stats(T,ls){const F=field(T);let a=0,b=0;const gain=new Float32Array(n);for(let i=0;i<n;i++){const w=R[i]*(TL[i]?1:0);a+=F[i]*w;b+=F0[i]*w;gain[i]=F0[i]>0?100*(F[i]/F0[i]-1):0}
+ const g=1.2*100*(a/b-1),c=ls.length?conn30(T):base30,ac=access(T);
+ let cap=0,om=0,km=0,kt=0;const deps={};for(const L of ls){const m=MODES[L.mode],o=lineKm(L);for(const t in o){cap+=o[t]*segCost(L,t);km+=o[t]}kt+=o.tunnel;om+=(o.tunnel+o.kanal+o.estakaad+o.maa)*m.om;deps[L.mode]=m.dep}
+ cap+=Object.values(deps).reduce((s,v)=>s+v,0);if(FEED){const ns=ls.filter(L=>MODES[L.mode].v>=30).reduce((s,L)=>s+L.st.length,0);cap+=ns*1.5;om+=ns*0.6}
+ const st=[...D.rstops.map(s=>[s[1],s[2],1000]),...D.tstops.map(s=>[s[1],s[2],500]),...ls.flatMap(L=>L.st.map(p=>[p[0],p[1],MODES[L.mode].r]))];let haare=0,haT=0;
+ for(let i=0;i<n;i++){if(!P[i])continue;for(const s of st)if(Math.hypot(X[i]-s[0],Y[i]-s[1])<=s[2]){haare+=P[i];if(TL[i])haT+=P[i];break}}
+ const h=ls.length?benefit(T):0,ann=h*9*300*9/1e6*2.6,af=(1-1.04**-30)/0.04,bcr=cap?ann*af/(cap+om*af):0;
+ COLN=LASTCOL;const ms=modal(T);return{v:{ms,g,c,haare,haT,km,kt,cap,om,ann,bcr,cT:ac.cT,vir:ac.vir,spd:ac.spd,ktt:ac.kt,bn:ac.bn,bm:ac.bm,hy:h*9*300},gain,F}}
+function crowd(now,base,total,step){const N=Math.ceil(total/step),a=Math.round(base/step),b=Math.round(now/step);let s='';
+ for(let i=0;i<N;i++){const c=i<Math.min(a,b)?'#C9CED6':i<b?'#F26B21':'#2A313B';s+=`<svg class="pi" style="fill:${c}"><use href="#pp"/></svg>`}return `<div class="crowd">${s}</div>`}
+let TUN=null;const TUNS={ylem:{n:'Ülemiste',x:545068,y:6587554,tt:35},kesk:{n:'Kesklinn (Viru)',x:542856,y:6588952,tt:33}};
+function QHEL(){const qb=QB||Q,P_=P.reduce((a,b)=>a+b,0);return 1.25e6*qb.reduce((a,b)=>a+b,0)/P_}
+function setTun(k){TUN=k?TUNS[k]:null;[...$('tunr').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===(k||'')));F0=field(T0);DEN=null;today=stats(T0,[]).v;const s=stats(Tbase||T0,computed?lines:[]);CMP={};
+ phase(TUN?'Talsinki tunnel: Helsingi 1,25 mln elanikku '+TUN.tt+' min kaugusel jaamast '+TUN.n:'Talsinki tunnel välja');grow(s.F,s.v,TUN?[[TUN.x,TUN.y]]:[[542856,6588952]],1800,1200,()=>setTimeout(()=>phase(''),1800))}
+let FEED=false,GATES=false,QB=null,GQ=null,QMODE='hoone',QH0=null,QP0=null;
+function baseQ(){if(!QH0){QH0=Q.slice();let sw=0,sp=0;for(let i=0;i<n;i++){if(TL[i]){sw+=W[i];sp+=P[i]}}const jf=300000/Math.max(1,sw),qpp=QH0.reduce((a,b)=>a+b,0)/QH0.reduce((a,b,i)=>a+P[i]+W[i]*jf,0);
+  QP0=new Float32Array(n);for(let i=0;i<n;i++)QP0[i]=(P[i]+W[i]*jf)*qpp}return QMODE==='inim'?QP0:QH0}
+function rebase(msg,orig){QB=baseQ().slice();const P_=P.reduce((a,b)=>a+b,0),qpp=QB.reduce((a,b)=>a+b,0)/P_;GQ=QB.slice();for(const g of GATE)GQ[blk(g.x,g.y)]+=g.pax/365*qpp;
+ Q=GATES?GQ:QB;F0=field(T0);DEN=null;today=stats(T0,[]).v;const s=stats(Tbase||T0,computed?lines:[]);CMP={};const ix=[...F0].map((f,i)=>TL[i]?f:0).sort((a,b)=>a-b);FREF=ix[Math.floor(ix.length*0.995)]*1.3;
+ phase(msg);grow(s.F,s.v,orig,1800,1200,()=>setTimeout(()=>phase(''),1600));vlegend()}
+const GATE=[{n:'Lennujaam',x:545500,y:6586800,pax:3.9e6},{n:'Vanasadam',x:543700,y:6589950,pax:7.0e6}];
+function setGates(on){GATES=on;$('gateb').setAttribute('aria-pressed',on);rebase(on?'Lennujaam ja sadam lisanduvad sihtkohtadena':'Lennujaam ja sadam välja',GATE.map(g=>[g.x,g.y]))}
+let PLN=null,SHP=null;
+function drawGates(){if(!GATES||RACE)return;const dp=devicePixelRatio*Math.max(.6,Math.min(1,cv.height/devicePixelRatio/800)),T=performance.now()/1000;
+ if(!PLN){PLN=new Path2D('M0 -11 L2 -3 L10 2 L10 4 L2 2 L1.5 8 L4 10 L4 11.5 L0 10.5 L-4 11.5 L-4 10 L-1.5 8 L-2 2 L-10 4 L-10 2 L-2 -3 Z');SHP=new Path2D('M-4 -12 L4 -12 L5 8 L0 13 L-5 8 Z M-2.5 -8 L2.5 -8 L2.5 -2 L-2.5 -2 Z')}
+ const ic=(x,y,ang,path,col,sc)=>{const[a,b]=W2S(x,y);if(a<-40||b<-40||a>cv.width+40||b>cv.height+40)return;ctx.save();ctx.translate(a,b);ctx.rotate(ang);ctx.scale(dp*sc,dp*sc);ctx.fillStyle=col;ctx.strokeStyle='#0E1116';ctx.lineWidth=1.2;ctx.fill(path,'evenodd');ctx.stroke(path);ctx.restore()};
+ const rw=[[541500,6586250],[545500,6586800],[549500,6587350]],dx=rw[2][0]-rw[0][0],dy=rw[2][1]-rw[0][1],L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L,head=Math.atan2(-uy,ux)+Math.PI/2;
+ for(let k=0;k<3;k++){const ph=(T/8+k/3)%1,land=k%2===0;const d=land?(-14000+ph*16000):(1500+ph*16000);const x=rw[1][0]+ux*d,y=rw[1][1]+uy*d;
+  const sc=0.9+0.9*Math.min(1,Math.abs(d<0?d:d-1500)/9000);ic(x,y,head,PLN,'#E6E7E8',sc)}
+ const port=[GATE[1].x,GATE[1].y+400];for(let k=0;k<2;k++){const ph=(T/22+k/2)%1,out=k===0,d=out?ph*14000:(1-ph)*14000;const x=port[0]+d*0.12,y=port[1]+d;ic(x,y,(out?0:Math.PI)+0.12,SHP,'#8FD4FF',1.25)}
+ for(const g of GATE){const[a,b]=W2S(g.x,g.y),R=Math.sqrt(g.pax/365)*14*view.s*(1+0.12*Math.sin(T*2+g.x));const gr=ctx.createRadialGradient(a,b,0,a,b,R);gr.addColorStop(0,'rgba(255,220,150,.55)');gr.addColorStop(0.4,'rgba(242,107,33,.25)');gr.addColorStop(1,'rgba(242,107,33,0)');ctx.fillStyle=gr;ctx.beginPath();ctx.arc(a,b,R,0,7);ctx.fill()}
+ for(const g of GATE){const[a,b]=W2S(g.x,g.y);ctx.fillStyle='#fff';ctx.font=`700 ${12*devicePixelRatio}px Inter,sans-serif`;ctx.fillText(g.n+' · '+fmt(g.pax/1e6,1)+' mln/a',a+12*devicePixelRatio,b+4*devicePixelRatio)}}let PTAB='kasu',AC=null,AGB=null,CMP={},CMPRUN=false,AUTOCMP=false;
+function cmpRun(){if(CMPRUN||!T0)return;const todo=Object.keys(PRE).filter(k=>!CMP[k]);if(!todo.length){if(AUTOCMP){AUTOCMP=false;setTimeout(()=>{PTAB='cmp';renderKPI(kv||today)},2500)}return}CMPRUN=true;
+ setTimeout(()=>{const k=todo[0];const ls=PRE[k].map(([nm,md,st])=>withPath({name:nm,mode:md,st:st.map(s=>[s[1],s[2]])}));let T=T0;for(let p=0;p<2;p++)for(const L of ls)T=apply(T,L);
+  const sv=COLN;CMP[k]=stats(T,ls).v;COLN=sv;CMPRUN=false;if(PTAB==='cmp')renderKPI(kv||today);cmpRun()},400)}
+function cmpHTML(v,t){const rows=[['Täna',t,'#C9CED6'],...Object.keys(PRE).map(k=>[k,CMP[k],'#6B7482']),['Praegune kaart',v,'#F26B21']];
+ const mx=f=>Math.max(1,...rows.filter(r=>r[1]).map(r=>f(r[1])));
+ const blk=(title,f,fmtf,best)=>{const M=mx(f);return `<div class="cmpb"><div class="cmpt">${title}</div>`+rows.map(([n,x,c])=>`<div class="cr"><span>${n}</span><div class="cbar"><div style="width:${x?Math.max(1,100*f(x)/M):0}%;background:${c}"></div></div><b style="color:${c==='#6B7482'?'var(--ink)':c}">${x?fmtf(f(x)):'arvutan…'}</b></div>`).join('')+`</div>`};
+ return `<div class="pt">Lahenduste võrdlus</div>`+blk('30 minutiga kättesaadav, inimest juurde',x=>x.cT-t.cT,y=>'+'+k0(y))+blk('Jaama lähedal elab, tallinlasi juurde',x=>x.haT-t.haT,y=>'+'+k0(y))+blk('Investeering',x=>x.cap/1000,y=>fmt(y,2)+' mld €')+blk('Iga kulutatud euro toob 30 aastaga tagasi',x=>x.bcr,y=>fmt(y,2)+' €')+`<div class="pf">Kõik arvutatud sama mudeliga. Muuda kaarti ja võrdlus uueneb.</div>`}
+function drawCrowd(n0,n1){const c=$('crowdc');if(!c)return;const g=c.getContext('2d'),W=c.width,cx=W/2,cy=W/2;g.clearRect(0,0,W,W);
+ const N0=Math.round(n0/1000),N1=Math.round(n1/1000),NM=Math.max(N0,N1,260),k=(W/2-8)/Math.sqrt(NM),ga=Math.PI*(3-Math.sqrt(5));
+ g.strokeStyle='#2A313B';g.setLineDash([4,4]);g.beginPath();g.arc(cx,cy,k*Math.sqrt(N0)+3,0,7);g.stroke();g.setLineDash([]);
+ for(let i=0;i<Math.max(N0,N1);i++){const r=k*Math.sqrt(i+0.5),a=i*ga,x=cx+r*Math.cos(a),y=cy+r*Math.sin(a);g.fillStyle=i<Math.min(N0,N1)?'#C9CED6':(N1>N0?'#F26B21':'#555');g.beginPath();g.arc(x,y,k*0.42,0,7);g.fill()}}
+let AGT0=performance.now(),AGLOOP=0,AGP=null;
+function drawAG(){const c=$('agc');if(!c||!COL0||!COLN)return;cancelAnimationFrame(AGLOOP);
+ if(!AGP){AGP=[];for(let i=0;i<n;i++){if(!TL[i]||P[i]<50)continue;AGP.push([i,Math.atan2(Y[i]-Y[VIR],X[i]-X[VIR]),P[i]])}}
+ const step=()=>{const cc=$('agc');if(!cc||PTAB!=='ag')return;const g=cc.getContext('2d'),W=cc.width,H=cc.height,cx=W/2,cy=H/2,K=(H/2-14)/50;g.clearRect(0,0,W,H);
+  const ph=((performance.now()-AGT0)/1000)%6,f=ph<1.5?0:ph<3?(ph-1.5)/1.5:ph<4.5?1:1-(ph-4.5)/1.5,e=f*f*(3-2*f);
+  for(const m of[15,30,45]){g.beginPath();g.arc(cx,cy,m*K,0,7);g.strokeStyle=m===30?'#F26B21aa':'#2A313B';g.lineWidth=m===30?2.5:1.5;g.stroke();g.fillStyle=m===30?'#F26B21':'#6B7482';g.font='600 18px Inter,sans-serif';g.fillText(m+' min',cx+m*K*0.71+4,cy-m*K*0.71)}
+  let in0=0,in1=0;
+  for(const[i,a,p]of AGP){const t0=Math.min(COL0[i],52),t1=Math.min(COLN[i],52),tm=t0+(t1-t0)*e;if(COL0[i]<=30)in0+=p;if(COLN[i]<=30)in1+=p;
+   g.fillStyle=t1<t0-2?`rgba(242,107,33,${0.35+0.5*e})`:'rgba(201,206,214,.45)';g.beginPath();g.arc(cx+Math.cos(a)*tm*K,cy-Math.sin(a)*tm*K,Math.max(1.5,Math.sqrt(p)/9),0,7);g.fill()}
+  g.fillStyle='#fff';g.beginPath();g.arc(cx,cy,6,0,7);g.fill();g.font='700 20px Inter,sans-serif';g.fillText('Viru',cx+10,cy+6);
+  g.font='800 26px Inter,sans-serif';g.fillStyle=e>0.5?'#F26B21':'#C9CED6';g.fillText(e>0.5?'Uus lahendus':'Täna',14,32);
+  g.font='600 18px Inter,sans-serif';g.fillStyle='#E6E7E8';g.fillText('30 min sees: '+k0(e>0.5?in1:in0)+' tallinlast',14,58);
+  AGLOOP=requestAnimationFrame(step)};step()}
+function renderKPI(v){const t=today||v,sg=x=>(x>=0?'+':'−')+k0(Math.abs(x)),pp=x=>(x>=0?'+':'−')+fmt(Math.abs(x),0)+' pp';const row=(title,now,base,tot,cap)=>`<div class="prw"><div class="pt">${title}</div>${crowd(now,base,cap,10000)}<div class="pn"><span><i style="background:#C9CED6"></i>täna <b>${k0(base)}</b> · ${fmt(100*base/tot,0)} %</span><span class="pnn"><i style="background:#F26B21"></i>uus lahendus <b>${sg(now-base)}</b> · ${pp(100*(now-base)/tot)}</span><span class="pnt">kokku <b>${k0(now)}</b> · ${fmt(100*now/tot,0)} %</span></div></div>`;
+const dC=v.cT-t.cT,dH=v.haT-t.haT,dV=v.vir-t.vir;
+ const swing=(v.ms-t.ms)/(1-t.ms)*100,ang=-90+180*v.ms,ang0=-90+180*t.ms;
+ const gauge=`<div class="gg"><svg viewBox="0 0 220 128" width="220" height="128"><defs><linearGradient id="gq" x1="0" x2="1"><stop offset="0" stop-color="#8C9EBF"/><stop offset=".5" stop-color="#555"/><stop offset="1" stop-color="#F26B21"/></linearGradient></defs>
+  <path d="M20 110 A90 90 0 0 1 200 110" fill="none" stroke="url(#gq)" stroke-width="16" stroke-linecap="round"/>
+  <line x1="110" y1="110" x2="${110+80*Math.sin(ang0*Math.PI/180)}" y2="${110-80*Math.cos(ang0*Math.PI/180)}" stroke="#C9CED6" stroke-width="3" stroke-dasharray="4 4"/>
+  <line x1="110" y1="110" x2="${110+84*Math.sin(ang*Math.PI/180)}" y2="${110-84*Math.cos(ang*Math.PI/180)}" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="110" cy="110" r="8" fill="#fff"/>
+  <text x="14" y="126" fill="#8C9EBF" font-size="12" font-weight="700">AUTO</text><text x="206" y="126" fill="#F26B21" font-size="12" font-weight="700" text-anchor="end">ÜHISTRANSPORT</text></svg>
+  <div class="ggt"><div class="bigd" style="font-size:30px">${swing>=0?'':'−'}${fmt(Math.abs(swing),1)} %</div><div class="sub">tallinlaste autosõitudest kolib ühistransporti</div><div class="sub2">ÜT osa (auto vs ÜT) ${fmt(100*t.ms,0)} % → <b>${fmt(100*v.ms,0)} %</b></div></div></div>`;
+ const hy=v.hy||0,wy=hy/1650,perP=(v.bm||0)*2*220/60,eur=v.ann||0;
+ const card=(big,lab,sub)=>`<div class="kc"><div class="kb">${big}</div><div class="kl">${lab}</div>${sub?`<div class="ks">${sub}</div>`:''}</div>`;
+ const kasu=`<div class="pt">Ühiskondlik kasu aastas</div><div class="kgrid">`
+  +card(fmt(hy/1e6,1)+' mln','tundi tagasi inimeste ellu',`= ${k0(Math.round(wy))} inimese täistööaasta`)
+  +card(k0(Math.round(v.bn||0)),'tallinlast saab kesklinna vähemalt 5 min kiiremini',`keskmiselt ${fmt(v.bm||0,0)} min ühe sõidu pealt`)
+  +card(fmt(perP,0)+' h','võidab igaüks neist aastas',`${fmt(perP/8,0)} tööpäeva puhkust juurde`)
+  +card(fmt(eur,0)+' mln €','kasu aastas (aeg, autokulu, heitmed)',`iga kulutatud euro toob ${fmt(v.bcr||0,2)} € tagasi`)
+  +card(fmt(100*(v.vir||0)/PST,0)+' %','tallinlastest jõuab kesklinna 30 minutiga',`täna ${fmt(100*(t.vir||0)/PST,0)} %`)
+  +card(fmt(Math.max(0,((v.ms||0)-(t.ms||0))/(1-(t.ms||0))*100),0)+' %','autosõitudest kolib ühistransporti',`ÜT osa ${fmt(100*(t.ms||0),0)} → ${fmt(100*(v.ms||0),0)} %`)
+  +`</div><div class="pf">${FEED?'<b style="color:#FFD54F">Parima juhu hinnang:</b> viimane miil sees, iga inimene valib kiireima viisi jaama. Ilma selleta on numbrid väiksemad (lülita „Viimane miil“ välja). ':''}Tööpäevad 220, ühe aasta tööaeg 1650 h. Kasu sisaldab aega ja kaudset kasu (autokulu, õnnetused, heitmed).</div>`;
+ const ppl=gauge+`<div class="pt">Mõju võrreldes tänasega</div><div class="imp"><canvas id="crowdc" width="320" height="320" style="width:160px;height:160px;flex:none"></canvas>
+  <div><div class="bigd">${sg(dC)}</div><div class="sub">inimest juurde, kelleni keskmine tallinlane jõuab ühistranspordiga <b>30 minutiga</b></div><div class="sub2">${k0(t.cT)} → <b>${k0(v.cT)}</b></div></div></div>
+  <div class="line"><span>Jaama lähedal elab</span><b>${sg(dH)}</b><em>${fmt(100*t.haT/PST,0)} % → ${fmt(100*v.haT/PST,0)} % tallinlastest</em></div>
+  <div class="line"><span>Kesklinna jõuab 30 minutiga</span><b>${sg(dV)}</b><em>${fmt(100*t.vir/PST,0)} % → ${fmt(100*v.vir/PST,0)} % tallinlastest</em></div>
+  <div class="pf">${FEED?'Sisaldab viimast miili: toitebuss (kuni 3,5 km), ratas (4 km), P+R liini otstes (8 km). ':'Jaama jalgsi. '}1 täpp = 1000 inimest · <span style="color:#C9CED6">●</span> täna · <span style="color:#F26B21">●</span> lisandub</div>`;
+const car=AC||{spd:24,kt:36};const mx=Math.max(t.ktt,v.ktt,car.kt,1);
+ const bar=(lab,min,spd,col,em)=>`<div class="ab"><div class="al">${lab}</div><div class="at"><div class="ar" style="width:${(100*min/mx).toFixed(1)}%;background:${col}"><span>${fmt(min,0)} min</span></div></div><div class="as ${em?'em':''}">${fmt(spd,1)} km/h</div></div>`;
+ const ag=`<div class="pt">Aegruum: iga täpp on linnaosa, kaugus Virust = sõiduaeg</div><canvas id="agc" width="720" height="480" style="width:360px;height:240px;display:block"></canvas><div class="pf" style="margin:2px 0 6px">Kaart vaheldub: täna ↔ uus lahendus. <span style="color:#F26B21">●</span> kohad, kust sõit lüheneb. Täpi suurus = elanikud.</div>`
+  +`<div class="line"><span>Kärberi → TTÜ uksest ukseni</span><b>${fmt(t.ktt,0)} → ${fmt(v.ktt,0)} min</b><em>auto ${fmt(car.kt,0)} min · linna keskmine kiirus ${fmt(100*t.spd/car.spd,0)} % → ${fmt(100*v.spd/car.spd,0)} % auto kiirusest</em></div>`;
+ $('pop').innerHTML=`<div class="tabs"><button data-t="kasu" aria-pressed="${PTAB==='kasu'}">Kasu</button><button data-t="ppl" aria-pressed="${PTAB==='ppl'}">Mõju</button><button data-t="ag" aria-pressed="${PTAB==='ag'}">Aegruum</button><button data-t="cmp" aria-pressed="${PTAB==='cmp'}">Võrdlus</button><button data-t="lg" aria-pressed="${PTAB==='lg'}">Lõige</button></div>`+(PTAB==='lg'?lgHTML():PTAB==='kasu'?kasu:PTAB==='ppl'?ppl:PTAB==='ag'?ag:cmpHTML(v,t));if(PTAB==='ag')drawAG();else if(PTAB==='ppl')drawCrowd(t.cT,v.cT);
+$('kpi').innerHTML=[
+  [(v.g>=0?'+':'')+fmt(v.g,1)+' %','ühistranspordi potentsiaal',1],[k0(v.c),'inimest 30 min sees, '+fmt(100*v.c/PS,0)+' % kõigist (täna '+k0(base30)+')',1],
+  [k0(v.haare),'elanikku rongi-, trammi- või metroojaama lähedal, koos naabervaldadega'],[fmt(v.km,1)+' km','liine, neist tunnelis '+fmt(v.kt,1)+' km'],
+  [fmt(v.cap/1000,2)+' mld €','investeering'],[fmt(v.om,0)+' mln €','hooldus aastas'],
+  [fmt(v.ann,0)+' mln €','kasu aastas: aeg ja kaudne kasu'],[fmt(v.bcr,2)+' €','tagasi iga kulutatud euro kohta (30 a)',1]
+ ].map(([x,l,o])=>`<div><b class="${o?'o':''}">${x}</b><small>${l}</small></div>`).join('')}
+// animatsioon: kasv levib uutest jaamadest lainena
+function update(T,ls,origin,slow){const s=stats(T,ls);const from=gShow?gShow.slice():F0.slice(),to=s.F;const SP=slow?2600:1100,DU=slow?1400:700;
+ const delay=new Float32Array(n);const og=origin&&origin.length?origin:ls.flatMap(L=>L.st);
+ for(let i=0;i<n;i++){let dm=1e9;for(const p of og){const d=Math.hypot(X[i]-p[0],Y[i]-p[1]);if(d<dm)dm=d}delay[i]=Math.min(dm/7000,1)*SP}
+ const k1=kv?{...kv}:{...s.v,g:0,c:base30,haare:0,haT:0,km:0,kt:0,cap:0,om:0,ann:0,bcr:0},k2=s.v,t0=performance.now(),id=++anim;
+ gShow=from;const ease=x=>x<=0?0:x>=1?1:1-Math.pow(1-x,3);
+ const step=now=>{if(id!==anim)return;const t=now-t0;let done=true;const g=new Float32Array(n);
+  for(let i=0;i<n;i++){const e=ease((t-delay[i])/DU);if(e<1)done=false;g[i]=from[i]+(to[i]-from[i])*e}gShow=g;
+  const e=ease(t/(SP+DU)),v={};for(const k in k2)v[k]=k1[k]+(k2[k]-k1[k])*e;renderKPI(v);if(e<1)done=false;
+  draw();if(!done)requestAnimationFrame(step);else{kv=k2;gShow=to;renderKPI(k2);draw()}};
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches){kv=k2;gShow=to;renderKPI(k2);draw()}else requestAnimationFrame(step)}
+let liveT=null;
+function live(){if(!Tbase)return;clearTimeout(liveT);liveT=setTimeout(()=>{busy(1);setTimeout(()=>{
+ const base=computed?lines:[];if(cur.length>=2){const L=ext?{mode:'tramm',st:cur,vt:'maa',ext:true}:{mode,st:cur,vt:vtype};update(apply(Tbase,L),[...base,L],[cur[cur.length-1]])}else update(Tbase,base,cur.length?[cur[0]]:null);busy(0)},10)},60)}
+const zeroK=()=>{const z={};for(const k in today)z[k]=0;return z};
+function phase(t){const e=$('phase');e.textContent=t;e.style.opacity=t?1:0}
+function grow(to,k2,origins,SP,DU,cb){const from=gShow?gShow.slice():new Float32Array(n),k1=kv?{...kv}:zeroK(),delay=new Float32Array(n),t0=performance.now(),id=++anim;
+ for(let i=0;i<n;i++){let dm=1e9;for(const p of origins){const d=Math.hypot(X[i]-p[0],Y[i]-p[1]);if(d<dm)dm=d}delay[i]=Math.min(dm/9000,1)*SP}
+ const ease=x=>x<=0?0:x>=1?1:1-Math.pow(1-x,3);
+ const step=now=>{if(id!==anim)return;const t=now-t0;let done=true;const g=new Float32Array(n);
+  for(let i=0;i<n;i++){const e=ease((t-delay[i])/DU);if(e<1)done=false;g[i]=from[i]+(to[i]-from[i])*e}gShow=g;
+  const e=ease(t/(SP+DU)),v={};for(const k in k2)v[k]=k1[k]+(k2[k]-k1[k])*e;renderKPI(v);if(e<1)done=false;draw();
+  if(!done)requestAnimationFrame(step);else{gShow=to;kv=k2;renderKPI(k2);draw();cb&&cb()}};
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches){gShow=to;kv=k2;renderKPI(k2);draw();cb&&cb()}else requestAnimationFrame(step)}
+function recompute(org,twoPhase){draw();busy(1);setTimeout(()=>{
+ let T=T0;for(let pass=0;pass<2;pass++)for(const L of lines)if(L.st.length>=2)T=apply(T,L);
+ Tbase=T;computed=true;pendingUI();busy(0);buildVeh();vlegend();
+ if(twoPhase){const FE0=FEED;FEED=false;if(FE0){let T1=T0;for(let p=0;p<2;p++)for(const L of lines)if(L.st.length>=2)T1=apply(T1,L);T=T1}$('feedb').setAttribute('aria-pressed',false);phase((lines.length?'1 / 2  Uus stsenaarium: '+lines.map(L=>L.name).join(', '):'')+' · jaama jalgsi');update(T,lines,null,1);
+  setTimeout(()=>{if(!computed)return;FEED=true;$('feedb').setAttribute('aria-pressed',true);CMP={};if(!BON){BON=true;BLN=true;$('bmap').setAttribute('aria-pressed',true);buildVeh()}vlegend();phase('2 / 2  + viimane miil: toitebuss, jalgratas, auto (P+R)');busy(1);
+   setTimeout(()=>{let T2=T0;for(let p=0;p<2;p++)for(const L of lines)if(L.st.length>=2)T2=apply(T2,L);Tbase=T2;busy(0);draw();update(T2,lines,null,1);setTimeout(()=>phase(''),5200);AUTOCMP=true;setTimeout(cmpRun,5600)},40)},5600)}
+ else update(T,lines,org||null,1);setTimeout(cmpRun,6000)},30)}
+// laadimine
+async function getBin(u){$('kpi').innerHTML='<div><b>…</b><small>laadin sõiduaegu</small></div>';
+ const bl=await (await fetch(u)).blob();const im=await createImageBitmap(bl,{colorSpaceConversion:'none',premultiplyAlpha:'none'});
+ const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);
+ const d=x.getImageData(0,0,im.width,im.height).data;const out=new Uint8Array(im.width*im.height);for(let i=0;i<out.length;i++)out[i]=d[i*4];return out}
+try{new ResizeObserver(()=>{if(D){const r=cv.getBoundingClientRect();if(Math.abs(cv.width-r.width*devicePixelRatio)>2||Math.abs(cv.height-r.height*devicePixelRatio)>2)fit()}}).observe(cv)}catch(e){}
+(async()=>{fetch('race.json').then(r=>r.json()).then(j=>{RL=j.list||[j];RD=RL[0]}).catch(()=>{});{const sv=load();if(innerWidth<900){view.cx=541600;view.cy=6588300;view.z=1}else if(sv&&sv.view){view.cx=sv.view.cx;view.cy=sv.view.cy;view.z=sv.view.z}}fit();if(innerWidth<900){const r=cv.getBoundingClientRect();view.s=Math.min(r.width*devicePixelRatio/22000,r.height*devicePixelRatio/13500);view.z=view.s/baseS();draw()}addEventListener('resize',fit);
+ D=await (await fetch('data.json')).json();n=D.n;X=D.x;Y=D.y;P=D.pop;Q=D.q;R=D.r;W=D.w;TL=D.tl;PS=P.reduce((a,b)=>a+b,0);PST=P.reduce((a,b,i)=>a+(TL[i]?b:0),0);draw();
+ const bi=new Image();bi.onload=()=>{BIMG=bi;draw()};bi.src='hooned.png';const hi=new Image();hi.onload=()=>{HIMG=hi;draw()};hi.src='hooned_harju.png';
+ const a=await getBin('t0.png'),b=await getBin('tc.png');T0=Float32Array.from(a);TC=Float32Array.from(b);
+ $('kpi').innerHTML='<div><b>…</b><small>arvutan tänast olukorda</small></div>';
+ setTimeout(()=>{F0=field(T0);base30=conn30(T0);const ix=[...F0].map((f,i)=>TL[i]?f:0).sort((a,b)=>a-b);FREF=ix[Math.floor(ix.length*0.995)]*1.3;const nz=ix.filter(f=>f>0);FMIN=nz[Math.floor(nz.length*0.02)];
+  AC=access(TC);COLC=LASTCOL;Tbase=T0;today=stats(T0,[]).v;COL0=LASTCOL;COLN=LASTCOL;gShow=F0.slice();kv=today;renderKPI(kv);
+  const sv=load();
+  for(const[nm,md,st]of PRE['Metroogrupp 2024'])lines.push(withPath({name:nm,mode:md,st:st.map(s=>[s[1],s[2]])}));
+  if(sv){if(sv.vm){vm=sv.vm;[...$('vms').children].forEach(x=>x.setAttribute('aria-pressed',x.dataset.m===vm))}
+   if(sv.mode&&MODES[sv.mode]){mode=sv.mode;[...$('modes').children].forEach(x=>x.setAttribute('aria-pressed',x.dataset.k===mode))}
+   if(sv.vtype){vtype=sv.vtype;[...$('vts').children].forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===vtype))}}
+  READY=true;listLines();pendingUI();buildVeh();vlegend();vtick();draw();{const c=[...$('scn').querySelectorAll('button')].find(b=>b.dataset.p==='Metroogrupp 2024');if(c)c.classList.add('on')}setTimeout(()=>{if(!computed&&!RACE)recompute(null,1)},900)},20)})();
+}
+</script><style>
+@media(max-width:900px){.app{grid-template-columns:1fr;height:auto}#map{height:62vh;height:62svh}#wrap{overflow:visible}
+ .hint{left:10px;right:10px;top:8px}.hint h1{font-size:19px}.hint>div{font-size:12px}.hint p,.foot{display:none}
+ .mb{left:8px;right:8px;width:auto;top:calc(62svh - 56px);flex-direction:row;overflow-x:auto;gap:4px;align-items:center;scrollbar-width:none;padding:5px}.mb .mbl{display:none}.mb .mbr{flex:none}.mb::-webkit-scrollbar{display:none}
+ .clr{flex:none;font-size:12px;padding:8px 10px;white-space:nowrap}
+ .gobtn{left:50%!important;font-size:17px;padding:12px 18px;top:45%}
+ .pop,.race,.vleg{position:static!important;max-width:none!important;width:auto!important;margin:8px;max-height:none!important}
+ .vleg{display:none!important}.crowd{max-width:none}.pi{width:11px;height:11px}
+ .phase{font-size:13px;top:56px;white-space:normal;text-align:center;width:88%}
+ .ab{grid-template-columns:96px 1fr 56px}
+ aside{border-left:0;border-top:1px solid var(--ln)}}
+
+@media (orientation:landscape) and (max-height:540px){
+ .app{grid-template-columns:1fr}#map{height:100vh;height:100svh}#wrap{overflow:hidden;height:100vh;height:100svh}
+ .hint{top:6px;left:10px}.hint h1{font-size:16px}.hint>div{font-size:11px}
+ .mb{position:absolute;top:6px;right:8px;left:auto;bottom:auto;flex-direction:column;gap:2px;overflow:visible;width:170px;padding:5px}.mb .mbl{display:none}
+ .clr{font-size:11px;padding:5px 9px}
+ .pop{position:absolute!important;left:8px;bottom:8px;margin:0;width:300px!important;max-height:calc(100svh - 60px)!important;overflow:auto;padding:8px 10px}
+ .race{position:absolute!important;left:8px;bottom:8px;margin:0;width:330px!important;font-size:11px;padding:6px 10px}.race .rr{margin:2px 0}
+ .imp canvas{width:110px!important;height:110px!important}.bigd{font-size:26px}.line{padding:4px 0}
+ #agc{width:280px!important;height:186px!important}
+ .gobtn{font-size:15px;padding:10px 16px;left:55%!important}
+ .phase{top:10px;width:auto}
+}
+
+.fab{display:none}
+@media(max-width:900px){
+ .fab{display:block;position:absolute;z-index:6;top:calc(62svh - 50px);border:0;border-radius:22px;padding:10px 16px;font-weight:700;font-size:14px;background:#0E1116ee;color:var(--ink);border:1px solid var(--ln);box-shadow:0 4px 18px #0008}
+ #mbt{right:10px}.fabadd{right:132px;background:var(--or)!important;border-color:var(--or)!important;color:#fff!important}
+ .mb{display:none!important;position:absolute!important;top:auto!important;bottom:auto!important;left:auto!important;right:10px!important;top:calc(62svh - 60px - 420px)!important;width:240px!important;flex-direction:column!important;overflow:auto!important;max-height:420px;z-index:7;padding:8px!important}
+ .mb.open{display:flex!important;align-items:stretch!important}.mb.open .mbr{width:100%}.mb.open .tg{text-align:left}.mb .mbl{display:block!important}.mb .mbr{flex:none}
+ .mb button{font-size:14px;padding:9px 10px}
+ .gobtn{top:40%}
+ #modes button,.vts button,.row button{min-height:48px}
+ .pop{font-size:13px}
+}
+@media (orientation:landscape) and (max-height:540px){
+ .fab{top:auto;bottom:10px}.mb{top:8px!important;max-height:calc(100svh - 70px)}
+}
+
+.dsheet{display:none}
+@media(max-width:900px){
+ .app.drawing .dsheet{display:block;position:absolute;left:8px;right:8px;top:calc(62svh - 172px);z-index:8;background:#0E1116f2;border:1px solid var(--or);border-radius:14px;padding:8px;box-shadow:0 6px 24px #000a}
+ .app.drawing .fab,.app.drawing .gobtn{display:none!important}
+ .dsr{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-bottom:6px}.dsr::-webkit-scrollbar{display:none}
+ .dsr button{flex:none;border:1px solid var(--ln);background:#1D232C;border-radius:18px;padding:8px 12px;font-size:13px;cursor:pointer;white-space:nowrap}
+ .dsr button[aria-pressed=true]{border-color:var(--or);background:#F26B2130;color:#fff}
+ .dsr button i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:0}
+ .dsr .dok{background:var(--or);border-color:var(--or);color:#fff;font-weight:700;margin-left:auto}
+ .dtip{font-size:11px;color:var(--mu);text-align:center}
+ .mbpre{flex-wrap:wrap}.mbpre button{flex:1 1 45%;font-size:12px;white-space:normal!important;text-align:center!important;border:1px solid var(--ln)!important}
+}
+.mbpre{display:none!important}
+@media(max-width:900px){.mb.open .mbpre{display:flex!important}}
+
+.scn{position:relative;margin-top:10px;max-width:calc(100% - 220px);pointer-events:auto;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;align-items:center}.scn::-webkit-scrollbar{display:none}
+.scn span{font-size:11px;color:var(--mu);flex:none;text-transform:uppercase;letter-spacing:.05em}
+.scn button{flex:none;border:1px solid var(--ln);background:#0E1116e0;border-radius:16px;padding:6px 12px;font-size:12.5px;cursor:pointer;white-space:nowrap}.scn button.on{border-color:var(--or);color:var(--or);background:#F26B2125}
+@media(max-width:900px){.scn{max-width:none;margin-top:6px}.scn button{padding:9px 14px;font-size:13.5px}}
+@media (orientation:landscape) and (max-height:540px){.scn{max-width:calc(100% - 190px)}}
+
+.hint p{font-size:13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-width:520px}
+
+@media(max-width:900px){.hint p{display:none}}
+
+.exitb{display:none;position:absolute;z-index:9;right:226px;top:40px;background:var(--or);color:#fff;border:0;border-radius:22px;padding:10px 18px;font-weight:800;font-size:14px;cursor:pointer;box-shadow:0 6px 20px #0009}
+@media(max-width:900px){.exitb{right:10px;top:8px}}
+@media (orientation:landscape) and (max-height:540px){.exitb{right:190px;top:6px}}
+
+.scn .bk{border-color:var(--or)!important;color:#fff!important;background:var(--or)!important;font-weight:700}
+
+.lgk{color:#fff;font-weight:700}.lgw{margin:6px 0 4px}.lgn{font-weight:700;font-size:13px;display:flex;align-items:center;gap:6px}.lgn i{width:12px;height:4px;border-radius:2px;display:inline-block}.lgn em{font-style:normal;font-weight:400;color:var(--mu);font-size:11px}
+.lgl{display:flex;gap:10px;flex-wrap:wrap;font-size:11px;color:var(--mu)}.lgl i{display:inline-block;width:14px;height:6px;margin-right:4px;vertical-align:middle;border-radius:2px}
+.lgl .t{background:#0b0d11;border:1px solid #888}.lgl .e{background:linear-gradient(#8a93a3 0 30%,transparent 30%);border-bottom:1px dotted #8a93a3}.lgl .m{background:#6b6157}.lgl .k{background:#0E1116;border:1px solid #6b6157;border-top:none}
+.pop .tabs{flex-wrap:wrap}
+
+.race .rback{display:block;width:100%;margin:0 0 8px;padding:10px 14px;background:var(--or);color:#fff;border:0;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;text-align:left;pointer-events:auto}
+.exitb *{pointer-events:none}
+
+.mbdone{display:none;position:sticky;bottom:0;margin-top:8px;padding:12px;border:0;border-radius:10px;background:var(--or);color:#fff;font-size:15px;font-weight:700;cursor:pointer;box-shadow:0 -8px 16px #0E1116}
+.mb.open button.mbdone{display:block;flex:none;width:100%;min-height:46px;z-index:2;background:var(--or);color:#fff;text-align:center;font-size:15px;font-weight:700;border-radius:10px;padding:12px}
+</style>
+</body></html>
