@@ -1023,7 +1023,8 @@ body.desk #toolsec .mbr{width:100%}
  .qt button{flex:none;display:flex;align-items:center;gap:6px;border:1px solid var(--ln);background:#0E1116e6;color:var(--ink);border-radius:18px;padding:8px 12px;font:inherit;font-size:13px;font-weight:600;white-space:nowrap;box-shadow:0 3px 12px #0007}
  .qt button i{font-style:normal;font-size:12px;opacity:.8}
  .qt button[aria-pressed=true]{border-color:var(--or);background:#E5489A33;color:#fff}
- body.isintro .qt,.app.drawing .qt{display:none!important}
+ .app.drawing .qt{display:none!important}
+ body.isintro .qt{top:auto;bottom:calc(150px + env(safe-area-inset-bottom));z-index:7}
 }
 
 .foto.fv .fvi{position:relative;aspect-ratio:16/10;overflow:hidden}
