@@ -72,6 +72,8 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 <button id="feedb" hidden></button>
 <div class="mbr"><button id="gateb" class="tg" aria-pressed="false" title="Lennujaam 3,9 mln ja Vanasadam 7 mln reisijat aastas lisanduvad sihtkohtadena"><i></i>Lennujaam ja sadam<small style="display:block;margin-left:34px;color:var(--mu);font-size:10.5px">reisijad + lennukid, laevad</small></button></div>
 <div class="mbl">Väli arvutatakse</div><div class="mbr" id="qmr"><button class="cb" data-q="hoone" aria-pressed="true">hoonete mahust</button><button class="cb" data-q="inim" aria-pressed="false">inimestest</button></div>
+<div class="mbl">Linnaosa</div>
+<div class="mbr" id="lor" style="flex-wrap:wrap"></div>
 <div class="mbl">Rail Baltica</div>
 <div class="mbr"><button id="rbb" class="tg" aria-pressed="false" title="Regionaalrong Ülemiste, Assaku, Luige, Saku, Kurtna"><i></i>Rail Baltica<small style="display:block;margin-left:34px;color:var(--mu);font-size:10.5px">regionaalrong iga 30 min</small></button></div>
 <div class="mbl">Talsinki tunnel</div><div class="mbr" id="tunr"><button class="cb" data-k="" aria-pressed="true">Ei</button><button class="cb" data-k="ylem" aria-pressed="false">Ülemiste</button><button class="cb" data-k="kesk" aria-pressed="false">Kesklinn</button><button class="cb" data-k="arh" aria-pressed="false">+Arh</button></div>
@@ -355,7 +357,7 @@ function drawScene(){if(READY)save();
  if(TUN){const P=TUN.pts||[[TUN.x,TUN.y]],dp=devicePixelRatio,[a,b]=W2S(P[0][0],P[0][1]),[c,d]=W2S(TUN.x+2500,6600000);ctx.setLineDash([10*dp,6*dp]);ctx.strokeStyle='#B39DFF';ctx.lineWidth=4*dp;ctx.beginPath();
   if(P.length>1){const[e,f]=W2S(P[1][0],P[1][1]);ctx.moveTo(e,f);ctx.lineTo(a,b)}else ctx.moveTo(a,b);ctx.bezierCurveTo(a,b-(b-d)*0.4,c,d+(b-d)*0.3,c,d);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#B39DFF';ctx.font=`800 ${13*dp}px Archivo,sans-serif`;ctx.fillText('Talsinki tunnel → Helsingi ~30 min',c+8*dp,d+16*dp);
   for(const p of P){const[x,y]=W2S(p[0],p[1]);ctx.beginPath();ctx.arc(x,y,8*dp,0,7);ctx.fillStyle='#B39DFF';ctx.fill();ctx.lineWidth=2*dp;ctx.strokeStyle='#0E1116';ctx.stroke()}}
- ctx.setLineDash([4,4]);ctx.strokeStyle='#E5489A55';ctx.lineWidth=1*devicePixelRatio;poly(D.center,1);ctx.stroke();ctx.setLineDash([]);
+ ctx.setLineDash([4,4]);ctx.strokeStyle='#E5489A55';ctx.lineWidth=1*devicePixelRatio;poly(D.center,1);ctx.stroke();ctx.setLineDash([]);drawLO();
 if(false){const F=feederNet();ctx.lineCap='round';for(const pass of[0,1]){ctx.strokeStyle=pass?'rgba(255,213,79,.75)':'rgba(14,17,22,.7)';ctx.lineWidth=(pass?1.6:3.6)*devicePixelRatio;poly(F,0);ctx.stroke()}}
  ctx.globalAlpha=computed?1:0.45;lines.forEach((L,i)=>drawLine(L,0,i));ctx.globalAlpha=1;if(cur.length)drawLine({mode,st:cur,vt:vtype},1,lines.length);ctx.globalAlpha=computed?1:0.6;drawHubs();ctx.globalAlpha=1;
 }
@@ -671,6 +673,23 @@ function fotoHTML(){if(!computed||!lines.length)return'';const ms=[...new Set(li
 
 const RB={name:'Rail Baltica',mode:'rong',v:100,hw:30,col:'#F2EEE6',rb:1,st:[[545068,6587554],[546600,6582500],[543000,6577500],[538900,6570300],[536800,6563200]]};
 $('rbb').onclick=()=>{if(INTRO)setIntro(false);const on=!lines.some(L=>L.rb);if(on)lines.push({...RB,st:RB.st.map(p=>p.slice())});else lines=lines.filter(L=>!L.rb);$('rbb').setAttribute('aria-pressed',on);listLines();anim++;gShow=F0.slice();kv=today;if(lines.length)recompute(null,1);else draw()};
+
+if(innerWidth<900)addEventListener('scroll',()=>{const f=document.querySelector('.fotos'),t=document.querySelector('.pop .tabs');if(!f||!t)return;f.classList.toggle('away',t.getBoundingClientRect().top<120)},{passive:true});
+
+if(innerWidth<900){let st=null,busyS=false;addEventListener('scroll',()=>{if(busyS)return;clearTimeout(st);st=setTimeout(()=>{const t=document.querySelector('.pop .tabs'),f=document.querySelector('.fotos');if(!t)return;const y=t.getBoundingClientRect().top;
+ if(f&&y>2&&y<innerHeight*0.75&&f.getBoundingClientRect().top<innerHeight*0.55){busyS=true;scrollBy({top:y,behavior:'smooth'});setTimeout(()=>busyS=false,600)}},140)},{passive:true})}
+
+let LO=null;fetch('linnaosad.json').then(r=>r.json()).then(j=>{LO=j;$('lor').innerHTML='<button class="cb" data-lo="">Kogu linn</button>'+j.districts.map(d=>`<button class="cb" data-lo="${d.n}">${d.n}</button>`).join('');draw()}).catch(()=>{});
+function drawLO(){if(!LO)return;const dp=devicePixelRatio,z=view.s/dp;
+ if(view.z>1.8){ctx.lineCap='round';ctx.lineJoin='round';for(const s of LO.streets){ctx.strokeStyle=s.hw?'rgba(255,255,255,.42)':'rgba(255,255,255,.26)';ctx.lineWidth=(s.hw?2.4:1.6)*dp;for(const p of s.p){ctx.beginPath();p.forEach((q,i)=>{const[a,b]=W2S(q[0],q[1]);i?ctx.lineTo(a,b):ctx.moveTo(a,b)});ctx.stroke()}}
+  ctx.font=`600 ${11*dp}px Archivo,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
+  for(const s of LO.streets){const[x,y,ang]=s.l,[a,b]=W2S(x,y);if(a<0||b<0||a>cv.width||b>cv.height)continue;ctx.save();ctx.translate(a,b);ctx.rotate(-ang*Math.PI/180);ctx.lineWidth=3.5*dp;ctx.strokeStyle='rgba(14,17,22,.9)';ctx.strokeText(s.n,0,0);ctx.fillStyle='#F2EEE6';ctx.fillText(s.n,0,0);ctx.restore()}}
+ ctx.font=`800 ${(view.z>1.8?15:12)*dp}px Archivo,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
+ for(const d of LO.districts){const[a,b]=W2S(d.c[0],d.c[1]);const t=d.n.toUpperCase().split('').join(String.fromCharCode(8202));ctx.lineWidth=4*dp;ctx.strokeStyle='rgba(14,17,22,.75)';ctx.strokeText(t,a,b);ctx.fillStyle='rgba(242,238,230,.78)';ctx.fillText(t,a,b)}
+ ctx.textAlign='left';ctx.textBaseline='alphabetic'}
+$('lor').onclick=e=>{const b=e.target.closest('button');if(!b)return;FITALL=false;const d=LO&&LO.districts.find(x=>x.n===b.dataset.lo);
+ if(!d){view.cx=541600;view.cy=6588300;view.s=Math.min(cv.width/(innerWidth<900?18500:24000),cv.height/(innerWidth<900?11500:15000))}else{const[x0,y0,x1,y1]=d.b;view.cx=(x0+x1)/2;view.cy=(y0+y1)/2;view.s=Math.min(cv.width/((x1-x0)*1.1),cv.height/((y1-y0)*1.1))}
+ view.z=view.s/baseS();[...$('lor').children].forEach(x=>x.setAttribute('aria-pressed',x===b));$('mb').classList.remove('open');draw()};
 $('jbtn').onclick=$('fabj').onclick=()=>{JOUR?jourEnd():jourStart()};$('jstop').onclick=jourEnd;
 
 }
@@ -817,5 +836,19 @@ body.isintro .fab,body.isintro .hint>p{display:none!important}
 .foto{flex:none!important;max-width:none!important;min-width:0}
 .foto figcaption{font-size:12px}
 @media(max-width:900px){.foto figcaption{font-size:11px;padding:6px 7px}.foto figcaption small{font-size:9.5px}.fsw{width:14px;height:5px;margin-right:5px}}
+
+@media(max-width:900px){
+ #wrap{scroll-snap-align:start}
+ .pop .tabs{scroll-snap-align:start;scroll-margin-top:0;position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0;margin-top:-8px}
+ .fotos[style*="--n:1"] .foto img{aspect-ratio:21/9}
+ .fotos{transition:opacity .35s}
+ .fotos.away{opacity:.25}
+ .pop{padding-bottom:calc(100svh - 360px)!important;overflow:visible!important;max-height:none!important}
+}
+
+#lor{display:flex!important;flex-wrap:wrap!important;gap:4px!important}
+#lor .cb{flex:0 0 auto!important;width:auto!important;min-width:0!important;padding:5px 8px!important;font-size:11.5px!important;white-space:nowrap}
+#lor .cb[aria-pressed=true]{border-color:var(--or)!important;color:var(--or)!important}
+@media(max-width:900px){#lor{flex-wrap:nowrap!important}}
 </style>
 </body></html>
