@@ -153,8 +153,8 @@ $('pres').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.
 // kaart
 let INTRO=true;let FITALL=innerWidth<900;const LOWMEM=innerWidth<900||(navigator.deviceMemory||8)<=4||/iPhone|iPad|Android/i.test(navigator.userAgent);function fit(){const r=cv.getBoundingClientRect();cv.width=r.width*devicePixelRatio;cv.height=r.height*devicePixelRatio;if(FITALL&&cv.width>50&&cv.height>50){view.cx=541600;view.cy=6588300;view.s=Math.min(cv.width/18500,cv.height/11500);view.z=view.s/baseS()}else{if(!isFinite(view.z)||view.z<=0||view.z>200)view.z=1;view.s=baseS()*view.z}draw()}
 cv.addEventListener('pointerdown',()=>{FITALL=false});cv.addEventListener('wheel',()=>{FITALL=false},{passive:true});
-const W2S=(x,y)=>[cv.width/2+(x-view.cx)*view.s,cv.height/2-(y-view.cy)*view.s];
-const S2W=(px,py)=>[view.cx+(px-cv.width/2)/view.s,view.cy-(py-cv.height/2)/view.s];
+let VOFF=0,MFX=null,MFA=0,MFTRY=0;const W2S=(x,y)=>[cv.width/2+(x-view.cx)*view.s,cv.height/2+VOFF-(y-view.cy)*view.s];
+const S2W=(px,py)=>[view.cx+(px-cv.width/2)/view.s,view.cy-(py-cv.height/2-VOFF)/view.s];
 function poly(arr,close){ctx.beginPath();for(const p of arr){p.forEach((q,i)=>{const[a,b]=W2S(q[0],q[1]);i?ctx.lineTo(a,b):ctx.moveTo(a,b)});if(close)ctx.closePath()}}
 const VTN={auto:'Automaatne',tunnel:'Tunnel',kanal:'Kanal',estakaad:'Estakaad',maa:'Maapinnal'};
 const VCOST={tunnel:90,kanal:50,estakaad:40},MF={metroo:1,kerg:0.8,kiirtramm:0.7,tramm:0.65,buss:0.3,rong:0.5};
@@ -297,7 +297,7 @@ function drawFlow(){if(vm!=='flow'||RACE)return;const G=flowGrid();if(!G)return;
   const t=Math.min(1,Math.max(0,f/FREF)),[r,g_,bb]=turbo(0.2+0.8*t);const al=Math.sin(Math.PI*p.a/p.L);
   ctx.strokeStyle=`rgba(${Math.min(255,r+60)},${Math.min(255,g_+60)},${Math.min(255,bb+60)},${0.95*al})`;ctx.lineWidth=(1.6+2*t)*dp;ctx.beginPath();ctx.moveTo(a-(c-a)*2,b-(d-b)*2);ctx.lineTo(c,d);ctx.stroke();
   p.x=nx;p.y=ny;p.a++;if(p.a>p.L||m<1e-6)Object.assign(p,spawn())}}
-let VLAST=0;function vtick(now){vloop=requestAnimationFrame(vtick);if(document.hidden)return;if(LOWMEM){if(now-VLAST<32)return;VLAST=now}if(!SNAP.width||(!(VON&&VEH)&&!RACE&&!GATES&&vm!=='flow'))return;ctx.drawImage(SNAP,0,0);if(!RACE){drawFlow();drawVeh();drawGates()}else drawRace();drawJour();const t=simT(),c=$('vclk');if(c)c.textContent=String(Math.floor(t/3600)).padStart(2,'0')+':'+String(Math.floor(t%3600/60)).padStart(2,'0')}
+let VLAST=0;function vtick(now){vloop=requestAnimationFrame(vtick);if(document.hidden)return;if(LOWMEM){if(now-VLAST<32)return;VLAST=now}if(!SNAP.width||(!(VON&&VEH)&&!RACE&&!GATES&&vm!=='flow'&&!MFX))return;if(MFX){mfTick();if(MFX&&MFX.fading)draw()}ctx.drawImage(SNAP,0,0);if(!RACE){drawFlow();drawVeh();drawGates()}else drawRace();drawJour();drawMF();const t=simT(),c=$('vclk');if(c)c.textContent=String(Math.floor(t/3600)).padStart(2,'0')+':'+String(Math.floor(t%3600/60)).padStart(2,'0')}
 const ICP={car:'M4 13l1.6-5a2 2 0 011.9-1.4h9a2 2 0 011.9 1.4L20 13v5h-2v2h-2.5v-2h-7v2H6v-2H4zM7 10.5h10l-.8-2.4H7.8zM7.5 16a1.4 1.4 0 100-2.8 1.4 1.4 0 000 2.8zM16.5 16a1.4 1.4 0 100-2.8 1.4 1.4 0 000 2.8z',
  bus:'M5 5a2 2 0 012-2h10a2 2 0 012 2v13h-1.5v2H16v-2H8v2H6.5v-2H5zM7 5.5v5h10v-5zM8 16a1.2 1.2 0 100-2.4A1.2 1.2 0 008 16zM16 16a1.2 1.2 0 100-2.4 1.2 1.2 0 000 2.4z',
  metro:'M6 4h12a2 2 0 012 2v10a2 2 0 01-2 2l2 3h-2.2l-2-3H8.2l-2 3H4l2-3a2 2 0 01-2-2V6a2 2 0 012-2zM7.2 7v4.5h4V7zM12.8 7v4.5h4V7zM8 16a1.2 1.2 0 100-2.4A1.2 1.2 0 008 16zM16 16a1.2 1.2 0 100-2.4 1.2 1.2 0 000 2.4z',
@@ -337,7 +337,8 @@ function drawScene(){if(READY)save();
   if(gShow&&vm!=='rahv'&&!RACE){let f=0,f0=0;for(let k=0;k<4;k++){const j=S.b[4*i+k];if(j<0)continue;const w=S.w[4*i+k];f+=w*gShow[j];f0+=w*F0[j]}
    if(vm==='pot'||vm==='flow'){if(f>FMIN){const t=Math.pow(Math.min((f-FMIN)/(FREF-FMIN),1),1.25);col=vm==='flow'?TPALD[Math.round(t*127)]:TPAL[Math.round(t*127)]}}
    else{const g=f0>0?100*(f/f0-1):0;if(g>0.5)col=TPAL[Math.round((0.12+0.88*Math.min(g/35,1))*127)]}}
-  if(!col){if(!S.p[i])continue;const t=Math.min(Math.sqrt(S.p[i]/100),1);col=`rgba(150,165,185,${0.05+0.25*t})`}
+  let isB=false;if(!col){isB=true;if(!S.p[i])continue;const t=Math.min(Math.sqrt(S.p[i]/100),1);col=`rgba(150,165,185,${0.05+0.25*t})`}
+  if(MFA>0&&!isB){ctx.globalAlpha=1-MFA;ctx.fillStyle=col;ctx.fillRect(a-sz/2,b-sz/2,sz*0.92,sz*0.92);ctx.globalAlpha=1;if(!S.p[i])continue;const t=Math.min(Math.sqrt(S.p[i]/100),1);col=`rgba(150,165,185,${(0.05+0.25*t)*MFA})`}
   ctx.fillStyle=col;ctx.fillRect(a-sz/2,b-sz/2,sz*0.92,sz*0.92)}
  if(HIMG){const[a,b]=W2S(484000,6619000),[c,d]=W2S(612000,6539000);ctx.globalAlpha=0.85;ctx.drawImage(HIMG,a,b,c-a,d-b);ctx.globalAlpha=1}
  if(BIMG){const[x0,y0,x1,y1]=D.bimg;const[a,b]=W2S(x0,y1),[c,d]=W2S(x1,y0);ctx.globalAlpha=0.85;ctx.drawImage(BIMG,a,b,c-a,d-b);ctx.globalAlpha=1}
@@ -393,7 +394,7 @@ $('go').onclick=$('go2').onclick=()=>{anim++;gShow=F0.slice();kv=today;renderKPI
 $('def').onclick=()=>{try{localStorage.removeItem(SK)}catch(e){}location.reload()};
 $('extb').onclick=()=>setExt(!ext);
 $('vonb').onclick=$('vmap').onclick=()=>{VON=!VON;$('vonb').setAttribute('aria-pressed',VON);$('vonb').textContent='Liikuvad sõidukid: '+(VON?'sees':'väljas');$('vmap').setAttribute('aria-pressed',VON);vlegend();draw()};
-$('pop').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;PTAB=b.dataset.t;renderKPI(kv||today);if(PTAB==='cmp')cmpRun()};
+$('pop').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;const pv=PTAB;PTAB=b.dataset.t;if(PTAB==='ag'&&pv!=='ag'&&!(MFX&&!MFX.end))setTimeout(mfStart,30);if(PTAB!=='ag'&&MFX&&!MFX.end)mfStop();renderKPI(kv||today);if(PTAB==='cmp')cmpRun()};
 $('bmap').onclick=()=>{BON=!BON;BLN=BON;$('bmap').setAttribute('aria-pressed',BON);buildVeh();vlegend();draw()};
 const rb=i=>{if(RACE&&RACE.i===i){stopRace()}else{if(RACE)stopRace();startRace(i)}[$('rbtn'),$('rbtn2')].forEach((b,k)=>{const on=RACE&&RACE.i===k;b.classList.toggle('on',!!on);b.textContent=(on?'■ ':'▶ ')+(k?'Ülemiste → Stroomi':'Kärberi → TTÜ')})};$('rbtn').onclick=()=>{$('mb').classList.remove('open');rb(0)};$('rbtn2').onclick=()=>{$('mb').classList.remove('open');rb(1)};$('rstop').onclick=e=>{{stopRace();[$('rbtn'),$('rbtn2')].forEach((b,k)=>{b.classList.remove('on');b.textContent='▶ '+(k?'Ülemiste → Stroomi':'Kärberi → TTÜ')})}};
 $('fsb').onclick=()=>{const el=document.documentElement;try{if(document.fullscreenElement)document.exitFullscreen();else (el.requestFullscreen||el.webkitRequestFullscreen).call(el).then(()=>{try{screen.orientation.lock('landscape')}catch(e){}}).catch(()=>{$('fsb').title='Pööra telefon rõhtsaks'})}catch(e){$('fsb').title='Pööra telefon rõhtsaks'}};
@@ -536,8 +537,12 @@ function cmpRun(){if(CMPRUN||!T0)return;if(LOWMEM&&PTAB!=='cmp')return;const tod
   const sv=COLN;CMP[k]=stats(T,ls).v;COLN=sv;CMPRUN=false;if(PTAB==='cmp')renderKPI(kv||today);cmpRun()},400)}
 function cmpHTML(v,t){const rows=[['Täna',t,'#C9CED6'],...Object.keys(PRE).map(k=>[k,CMP[k],'#6B7482']),['Praegune kaart',v,'#E5489A']];
  const mx=f=>Math.max(1,...rows.filter(r=>r[1]).map(r=>f(r[1])));
- const blk=(title,f,fmtf,best)=>{const M=mx(f);return `<div class="cmpb"><div class="cmpt">${title}</div>`+rows.map(([n,x,c])=>`<div class="cr"><span>${n}</span><div class="cbar"><div style="width:${x?Math.max(1,100*f(x)/M):0}%;background:${c}"></div></div><b style="color:${c==='#6B7482'?'var(--ink)':c}">${x?fmtf(f(x)):'arvutan…'}</b></div>`).join('')+`</div>`};
- return `<div class="pt">Lahenduste võrdlus</div>`+blk('30 minutiga kättesaadav, inimest juurde',x=>x.cT-t.cT,y=>'+'+k0(y))+blk('Jaama lähedal elab, tallinlasi juurde',x=>x.haT-t.haT,y=>'+'+k0(y))+blk('Investeering',x=>x.cap/1000,y=>fmt(y,2)+' mld €')+blk('Iga kulutatud euro toob 30 aastaga tagasi',x=>x.bcr,y=>fmt(y,2)+' €')+`<div class="pf">Kõik arvutatud sama mudeliga. Muuda kaarti ja võrdlus uueneb.</div>`}
+ const RK='+Arh_Jaan Jagomägi',RF=CMP[RK],pc=(f,x)=>RF&&x&&f(RF)>0?100*f(x)/f(RF):null,pcs=p=>p==null?'':`<i class="cpc ${p>=99.5?'top':''}">${Math.round(p)} %</i>`;
+ const blk=(title,f,fmtf,best)=>{const M=mx(f);return `<div class="cmpb"><div class="cmpt">${title}</div>`+rows.map(([n,x,c])=>`<div class="cr${n===RK?' ref':''}"><span>${n}</span><div class="cbar"><div style="width:${x?Math.max(1,100*f(x)/M):0}%;background:${n===RK?'#E5489A99':c}"></div></div><b style="color:${c==='#6B7482'?'var(--ink)':c}">${x?fmtf(f(x)):'arvutan…'}${n!=='Täna'?pcs(pc(f,x)):''}</b></div>`).join('')+`</div>`};
+ const FS=[x=>x.cT-t.cT,x=>x.haT-t.haT,x=>x.bcr],sc=x=>{if(!x||!RF)return null;const a=FS.map(f=>pc(f,x)).filter(v=>v!=null);return a.length?a.reduce((s,v)=>s+v,0)/a.length:null};
+ const sr=rows.filter(r=>r[0]!=='Täna').map(([nm,x,c])=>[nm,sc(x),c]),SM=Math.max(100,...sr.map(r=>r[1]||0));sr.sort((a,b)=>(b[1]??-1)-(a[1]??-1));
+ const eff=`<div class="effb"><div class="efft">Tõhusus võrreldes lahendusega <b>${RK}</b> = 100 %</div><div class="effs">keskmine kolmest: 30 min kättesaadavus, jaama lähedal elavad, tasuvus</div>`+sr.map(([nm,p,c])=>`<div class="er${nm===RK?' ref':''}"><span>${nm}</span><div class="ebar"><div style="width:${p!=null?Math.max(1,100*p/SM):0}%;background:${nm===RK?'#E5489A':c==='#E5489A'?'#E5489Aaa':'#8C96A8'}"></div><u style="left:${100*100/SM}%"></u></div><b>${p!=null?Math.round(p)+' %':'arvutan…'}</b></div>`).join('')+`</div>`;
+ return `<div class="pt">Lahenduste võrdlus</div>`+eff+blk('30 minutiga kättesaadav, inimest juurde',x=>x.cT-t.cT,y=>'+'+k0(y))+blk('Jaama lähedal elab, tallinlasi juurde',x=>x.haT-t.haT,y=>'+'+k0(y))+blk('Investeering',x=>x.cap/1000,y=>fmt(y,2)+' mld €')+blk('Iga kulutatud euro toob 30 aastaga tagasi',x=>x.bcr,y=>fmt(y,2)+' €')+`<div class="pf">Kõik arvutatud sama mudeliga. Muuda kaarti ja võrdlus uueneb.</div>`}
 function drawCrowd(n0,n1){const c=$('crowdc');if(!c)return;const g=c.getContext('2d'),W=c.width,cx=W/2,cy=W/2;g.clearRect(0,0,W,W);
  const N0=Math.round(n0/1000),N1=Math.round(n1/1000),NM=Math.max(N0,N1,260),k=(W/2-8)/Math.sqrt(NM),ga=Math.PI*(3-Math.sqrt(5));
  g.strokeStyle='#2A313B';g.setLineDash([4,4]);g.beginPath();g.arc(cx,cy,k*Math.sqrt(N0)+3,0,7);g.stroke();g.setLineDash([]);
@@ -574,14 +579,14 @@ const dC=v.cT-t.cT,dH=v.haT-t.haT,dV=v.vir-t.vir;
   +card(fmt(100*(v.vir||0)/PST,0)+' %','tallinlastest jõuab kesklinna 30 minutiga',`täna ${fmt(100*(t.vir||0)/PST,0)} %`)
   +card(fmt(Math.max(0,((v.ms||0)-(t.ms||0))/(1-(t.ms||0))*100),0)+' %','autosõitudest kolib ühistransporti',`ÜT osa ${fmt(100*(t.ms||0),0)} → ${fmt(100*(v.ms||0),0)} %`)
   +`</div><div class="pf">${lines.some(L=>L.mode==='metroo'||L.mode==='kerg')?'<span class="pj">Eeldus:</span> metroo ja kergmetroo jaamadesse sõidavad toitebussid (kuni 3,5 km), lisaks jalgratas (4 km) ja P+R liini otstes (8 km). Trammi ja bussi puhul läheb inimene peatusesse jalgsi. ':''}Tööpäevad 220, ühe aasta tööaeg 1650 h. Kasu sisaldab aega ja kaudset kasu (autokulu, õnnetused, heitmed).</div>`;
- const ppl=gauge+`<div class="pt">Mõju võrreldes tänasega</div><div class="imp"><canvas id="crowdc" width="320" height="320" style="width:160px;height:160px;flex:none"></canvas>
+ const MFB=`<button class="mfb">${MFX&&!MFX.end?'■ Peata kaardi animatsioon':'▶ Näita kaardil: inimesed liiguvad uue liiniga keskele'}</button>`;const ppl=gauge+`<div class="pt">Mõju võrreldes tänasega</div><div class="imp"><canvas id="crowdc" width="320" height="320" style="width:160px;height:160px;flex:none"></canvas>
   <div><div class="bigd">${sg(dC)}</div><div class="sub">inimest juurde, kelleni keskmine tallinlane jõuab ühistranspordiga <b>30 minutiga</b></div><div class="sub2">${k0(t.cT)} → <b>${k0(v.cT)}</b></div></div></div>
   <div class="line"><span>Jaama lähedal elab</span><b>${sg(dH)}</b><em>${fmt(100*t.haT/PST,0)} % → ${fmt(100*v.haT/PST,0)} % tallinlastest</em></div>
   <div class="line"><span>Kesklinna jõuab 30 minutiga</span><b>${sg(dV)}</b><em>${fmt(100*t.vir/PST,0)} % → ${fmt(100*v.vir/PST,0)} % tallinlastest</em></div>
   <div class="pf">${'Metroo jaamadesse toitebuss (kuni 3,5 km), ratas ja P+R, muudesse peatustesse jalgsi. '}1 täpp = 1000 inimest · <span style="color:#C9CED6">●</span> täna · <span style="color:#E5489A">●</span> lisandub</div>`;
 const car=AC||{spd:24,kt:36};const mx=Math.max(t.ktt,v.ktt,car.kt,1);
  const bar=(lab,min,spd,col,em)=>`<div class="ab"><div class="al">${lab}</div><div class="at"><div class="ar" style="width:${(100*min/mx).toFixed(1)}%;background:${col}"><span>${fmt(min,0)} min</span></div></div><div class="as ${em?'em':''}">${fmt(spd,1)} km/h</div></div>`;
- const ag=`<div class="pt">Aegruum: iga täpp on linnaosa, kaugus Virust = sõiduaeg</div><canvas id="agc" width="720" height="480" style="width:360px;height:240px;display:block"></canvas><div class="pf" style="margin:2px 0 6px">Kaart vaheldub: täna ↔ uus lahendus. <span style="color:#E5489A">●</span> kohad, kust sõit lüheneb. Täpi suurus = elanikud.</div>`
+ const ag=`<div class="pt">Aegruum kaardil: kaugus Virust = sõiduaeg</div>${MFB}<div class="pf" style="margin:2px 0 6px">Kaardil: peatused tõmbavad inimesed kokku, uus liin viib nad kesklinna poole, siis asub iga täpp Virust nii kaugel, kui kaua sõit kestab. Ringid 15, 30 ja 45 min. 1 täpp = 300 inimest, <span style="color:#E5489A">●</span> sõit lüheneb vähemalt 5 min.</div>`
   +`<div class="line"><span>Kärberi → TTÜ uksest ukseni</span><b>${fmt(t.ktt,0)} → ${fmt(v.ktt,0)} min</b><em>auto ${fmt(car.kt,0)} min · linna keskmine kiirus ${fmt(100*t.spd/car.spd,0)} % → ${fmt(100*v.spd/car.spd,0)} % auto kiirusest</em></div>`;
  $('pop').innerHTML=fotoHTML()+`<div class="tabs"><button data-t="kasu" aria-pressed="${PTAB==='kasu'}">Kasu</button><button data-t="ppl" aria-pressed="${PTAB==='ppl'}">Mõju</button><button data-t="ag" aria-pressed="${PTAB==='ag'}">Aegruum</button><button data-t="cmp" aria-pressed="${PTAB==='cmp'}">Võrdlus</button><button data-t="lg" aria-pressed="${PTAB==='lg'}">Lõige</button></div>`+(PTAB==='lg'?lgHTML():PTAB==='kasu'?kasu:PTAB==='ppl'?ppl:PTAB==='ag'?ag:cmpHTML(v,t));if(PTAB==='ag')drawAG();else if(PTAB==='ppl')drawCrowd(t.cT,v.cT);
 $('kpi').innerHTML=[
@@ -674,9 +679,9 @@ function fotoHTML(){if(!computed||!lines.length)return'';const ms=[...new Set(li
 const RB={name:'Rail Baltica',mode:'rong',v:100,hw:30,col:'#F2EEE6',rb:1,st:[[545068,6587554],[546600,6582500],[543000,6577500],[538900,6570300],[536800,6563200]]};
 $('rbb').onclick=()=>{if(INTRO)setIntro(false);const on=!lines.some(L=>L.rb);if(on)lines.push({...RB,st:RB.st.map(p=>p.slice())});else lines=lines.filter(L=>!L.rb);$('rbb').setAttribute('aria-pressed',on);listLines();anim++;gShow=F0.slice();kv=today;if(lines.length)recompute(null,1);else draw()};
 
-if(innerWidth<900)addEventListener('scroll',()=>{const f=document.querySelector('.fotos'),t=document.querySelector('.pop .tabs');if(!f||!t)return;f.classList.toggle('away',t.getBoundingClientRect().top<120)},{passive:true});
+if(innerWidth<900)addEventListener('scroll',()=>{const f=document.querySelector('.fotos'),t=document.querySelector('.pop .tabs');if(!f||!t)return;f.classList.toggle('away',t.getBoundingClientRect().top<(parseFloat(getComputedStyle(t).top)||0)+120)},{passive:true});
 
-if(innerWidth<900){let st=null,busyS=false;addEventListener('scroll',()=>{if(busyS)return;clearTimeout(st);st=setTimeout(()=>{const t=document.querySelector('.pop .tabs'),f=document.querySelector('.fotos');if(!t)return;const y=t.getBoundingClientRect().top;
+if(innerWidth<900){let st=null,busyS=false;addEventListener('scroll',()=>{if(busyS)return;clearTimeout(st);st=setTimeout(()=>{const t=document.querySelector('.pop .tabs'),f=document.querySelector('.fotos');if(!t)return;const y=t.getBoundingClientRect().top-(parseFloat(getComputedStyle(t).top)||0);
  if(f&&y>2&&y<innerHeight*0.75&&f.getBoundingClientRect().top<innerHeight*0.55){busyS=true;scrollBy({top:y,behavior:'smooth'});setTimeout(()=>busyS=false,600)}},140)},{passive:true})}
 
 let LO=null;fetch('linnaosad.json').then(r=>r.json()).then(j=>{LO=j;$('lor').innerHTML='<button class="cb" data-lo="">Kogu linn</button>'+j.districts.map(d=>`<button class="cb" data-lo="${d.n}">${d.n}</button>`).join('');draw()}).catch(()=>{});
@@ -688,8 +693,64 @@ function drawLO(){if(!LO)return;const dp=devicePixelRatio,z=view.s/dp;
  for(const d of LO.districts){const[a,b]=W2S(d.c[0],d.c[1]);const t=d.n.toUpperCase().split('').join(String.fromCharCode(8202));ctx.lineWidth=4*dp;ctx.strokeStyle='rgba(14,17,22,.75)';ctx.strokeText(t,a,b);ctx.fillStyle='rgba(242,238,230,.78)';ctx.fillText(t,a,b)}
  ctx.textAlign='left';ctx.textBaseline='alphabetic'}
 $('lor').onclick=e=>{const b=e.target.closest('button');if(!b)return;FITALL=false;const d=LO&&LO.districts.find(x=>x.n===b.dataset.lo);
- if(!d){view.cx=541600;view.cy=6588300;view.s=Math.min(cv.width/(innerWidth<900?18500:24000),cv.height/(innerWidth<900?11500:15000))}else{const[x0,y0,x1,y1]=d.b;view.cx=(x0+x1)/2;view.cy=(y0+y1)/2;view.s=Math.min(cv.width/((x1-x0)*1.1),cv.height/((y1-y0)*1.1))}
+ if(!d){view.cx=541600;view.cy=6588300;view.s=Math.min(cv.width/(innerWidth<900?18500:24000),(cv.height-2*VOFF)/(innerWidth<900?11500:15000))}else{const[x0,y0,x1,y1]=d.b;view.cx=(x0+x1)/2;view.cy=(y0+y1)/2;view.s=Math.min(cv.width/((x1-x0)*1.1),(cv.height-2*VOFF)/((y1-y0)*1.1))}
  view.z=view.s/baseS();[...$('lor').children].forEach(x=>x.setAttribute('aria-pressed',x===b));$('mb').classList.remove('open');draw()};
+
+// Mõju kaardil: väli kaob, peatused tõmbavad inimesi kokku, uue liiniga keskele 30 min ringi
+function mfBuild(){const vx=X[VIR],vy=Y[VIR],rs=[];
+ for(let i=0;i<n;i++)if(TL[i]&&P[i]>0&&COL0[i]>4&&COL0[i]<120)rs.push(Math.hypot(X[i]-vx,Y[i]-vy)/COL0[i]);rs.sort((a,b)=>a-b);const K=rs[rs.length>>1]||150;
+ const LP=lines.map((L,li)=>{const s2=L.st.map((p,i)=>hp(li,i,p));let pts=[s2[0]],idx=[0];for(let i=1;i<s2.length;i++){pts.push(...segPts(L,i,s2).slice(1));idx.push(pts.length-1)}
+  const cum=[0];for(let j=1;j<pts.length;j++)cum.push(cum[j-1]+Math.hypot(pts[j][0]-pts[j-1][0],pts[j][1]-pts[j-1][1]));
+  let c=0,cd=1e18;s2.forEach((p,i)=>{const d=Math.hypot(p[0]-vx,p[1]-vy);if(d<cd){cd=d;c=i}});return{pts,cum,st:s2,sd:idx.map(k=>cum[k]),c,col:(L.col||MODES[L.mode].c)}});
+ let seed=7;const rnd=()=>((seed=(seed*16807)%2147483647)/2147483647);const dots=[];let pImp=0;
+ for(let i=0;i<n;i++){if(!TL[i]||P[i]<30)continue;const nd=Math.max(1,Math.round(P[i]/300)),imp0=COLN[i]<=COL0[i]-5;
+  for(let q=0;q<nd;q++){const hx=X[i]+(rnd()-.5)*440,hy=Y[i]+(rnd()-.5)*440,ux=hx-vx,uy=hy-vy,ud=Math.hypot(ux,uy)||1,r0=Math.min(COL0[i],55)*K,o={hx,hy,imp:false,gx:vx+ux/ud*r0,gy:vy+uy/ud*r0};
+   if(imp0){let bl=-1,bs=0,bd=1e18;LP.forEach((l,li)=>l.st.forEach((p,si)=>{const d=Math.hypot(p[0]-hx,p[1]-hy);if(d<bd){bd=d;bl=li;bs=si}}));
+    if(bl>=0&&bd<6000){const l=LP[bl],dx=hx-vx,dy=hy-vy,dd=Math.hypot(dx,dy)||1,r1=Math.min(COLN[i],55)*K;const sp=(rnd()-.5)*0.5;
+     Object.assign(o,{imp:true,l:bl,a:l.sd[bs],b:l.sd[l.c],sx:l.st[bs][0]+Math.cos(rnd()*6.283)*Math.sqrt(rnd())*420,sy:l.st[bs][1]+Math.sin(rnd()*6.283)*Math.sqrt(rnd())*420,fx:vx+(dx/dd)*r1,fy:vy+(dy/dd)*r1,dl:Math.min(bd/6000,1)*0.7+rnd()*0.3,col:l.col,in:COLN[i]<=30&&COL0[i]>30});pImp+=P[i]/nd}}
+   dots.push(o)}}
+ return{vx,vy,K,LP,dots,pImp}}
+function mfAt(l,s){const c=l.cum;let lo=0,hi=c.length-1;if(s<=0)return l.pts[0];if(s>=c[hi])return l.pts[hi];while(hi-lo>1){const m=(lo+hi)>>1;if(c[m]<=s)lo=m;else hi=m}const f=(s-c[lo])/((c[hi]-c[lo])||1),a=l.pts[lo],b=l.pts[hi];return[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]}
+function mfStart(){if(!computed||!lines.length||!COL0||!COLN||!kv){if(MFTRY++<3){const b=$('introsol');if(b)b.click();setTimeout(mfStart,2600)}return}MFTRY=0;
+ if(INTRO)setIntro(false);if(RACE)stopRace();MFX={g:mfBuild(),t0:performance.now(),fading:true,end:0,v0:today.vir,v1:kv.vir};
+ const kc=document.querySelector('#lor [data-lo=""]');if(kc)kc.click();if(!(VON&&VEH)){}renderKPI(kv);draw()}
+function mfStop(){if(!MFX||MFX.end)return;MFX.end=performance.now();MFX.fading=true;renderKPI(kv||today)}
+const smo=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
+function mfTick(){const now=performance.now();if(MFX.end){MFA=1-Math.min((now-MFX.end)/900,1);if(MFA<=0){MFA=0;MFX=null;draw()}}else{const a=Math.min((now-MFX.t0)/900,1);if(MFA>=1&&a>=1)MFX.fading=false;MFA=a}}
+function drawMF(){if(!MFX)return;const now=performance.now(),dp=devicePixelRatio;
+ const G=MFX.g,T=(now-MFX.t0)/1000-1,c=T<0?-1:T%13,al=MFX.end?MFA:Math.min(1,(now-MFX.t0)/700);
+ ctx.save();ctx.globalAlpha=al;
+ // 30 min ring
+ const[cx,cy]=W2S(G.vx,G.vy);for(const mm of[15,30,45]){const R=mm*G.K*view.s,h3=mm===30;ctx.setLineDash(h3?[6*dp,6*dp]:[3*dp,5*dp]);ctx.lineWidth=(h3?2.2:1.2)*dp;ctx.strokeStyle=h3?'#E5489Acc':'rgba(201,206,214,.45)';ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.stroke();ctx.setLineDash([]);
+ ctx.fillStyle=h3?'#E5489A':'rgba(201,206,214,.8)';ctx.font=`700 ${(h3?12:10.5)*dp}px Archivo,sans-serif`;ctx.fillText(mm+' min'+(h3?' Virust':''),cx+R*0.71+5*dp,cy-R*0.71)}
+ // grey dots (no gain)
+ const rd=Math.max(1.3*dp,Math.min(2.6*dp,90*view.s));ctx.fillStyle='rgba(201,206,214,.42)';ctx.beginPath();
+ const gu=c<6.4?0:c<8?smo((c-6.4)/1.6):c<12.2?1:1-smo((c-12.2)/0.8);for(const o of G.dots){if(o.imp)continue;const[a,b]=W2S(o.hx+(o.gx-o.hx)*gu,o.hy+(o.gy-o.hy)*gu);ctx.moveTo(a+rd,b);ctx.arc(a,b,rd,0,7)}ctx.fill();
+ // moving dots
+ let fadeIn=1,fadeOut=1;let ninn=0;
+ const byCol=new Map();
+ for(const o of G.dots){if(!o.imp)continue;let x,y;
+  if(c<0||c<0.4+o.dl){x=o.hx;y=o.hy}
+  else if(c<2.6){const u=smo((c-0.4-o.dl)/1.4);x=o.hx+(o.sx-o.hx)*u;y=o.hy+(o.sy-o.hy)*u}
+  else if(c<6.4){const u=smo((c-2.6)/3.6),l=G.LP[o.l],p=mfAt(l,o.a+(o.b-o.a)*u),ox=o.sx-l.st[0][0]*0,oy=0;x=p[0]+(o.sx-mfAt(l,o.a)[0])*0.8;y=p[1]+(o.sy-mfAt(l,o.a)[1])*0.8}
+  else if(c>=12.2){const u=smo((c-12.2)/0.8);x=o.fx+(o.hx-o.fx)*u;y=o.fy+(o.hy-o.fy)*u}
+  else{const l=G.LP[o.l],p=mfAt(l,o.b),u=smo((c-6.4)/1.6),px=p[0]+(o.sx-mfAt(l,o.a)[0])*0.8,py=p[1]+(o.sy-mfAt(l,o.a)[1])*0.8;x=px+(o.fx-px)*u;y=py+(o.fy-py)*u}
+  const[a,b]=W2S(x,y);let arr=byCol.get(o.col);if(!arr)byCol.set(o.col,arr=[]);arr.push(a,b)}
+ ctx.globalAlpha=al*(c<0?1:Math.min(fadeIn+0.6,1))*fadeOut;
+ for(const[col,arr]of byCol){ctx.fillStyle='#E5489A';ctx.beginPath();for(let k=0;k<arr.length;k+=2){ctx.moveTo(arr[k]+rd*1.15,arr[k+1]);ctx.arc(arr[k],arr[k+1],rd*1.15,0,7)}ctx.fill()}
+ ctx.globalAlpha=al;
+ // Viru
+ ctx.beginPath();ctx.arc(cx,cy,5*dp,0,7);ctx.fillStyle='#fff';ctx.fill();ctx.font=`800 ${12*dp}px Archivo,sans-serif`;ctx.fillText('VIRU',cx+8*dp,cy+4*dp);
+ // caption
+ const vis0=Math.max(0,2*VOFF),vh=cv.height-vis0;const st=c<0?'Täna: linnaväli kaob, jäävad inimesed':c<2.6?'1 · Peatused tõmbavad inimesi kokku':c<6.4?'2 · Uue liiniga kesklinna poole':c<12.2?'3 · Aegruum: kaugus Virust = sõiduaeg':'Tagasi koju';
+ const s2=c>=6.4?`täna ${k0(MFX.v0)} → uue lahendusega ${k0(MFX.v1)} tallinlast`:'1 täpp = 300 inimest · roosa = sõit Virusse lüheneb vähemalt 5 min';
+ ctx.font=`800 ${15*dp}px Archivo,sans-serif`;const w1=ctx.measureText(st).width;ctx.font=`500 ${12*dp}px Archivo,sans-serif`;const w2=ctx.measureText(s2).width,bw=Math.max(w1,w2)+28*dp,mob=innerWidth<900,mx=mob?cv.width/2:cv.width*0.62,bx=mx-bw/2,by=mob?vis0+vh-(VOFF<4?150:64)*dp:200*dp;
+ ctx.fillStyle='#0E1116e6';ctx.beginPath();ctx.roundRect(bx,by,bw,48*dp,12*dp);ctx.fill();ctx.strokeStyle=c>=6.4?'#E5489A':'#2A313B';ctx.lineWidth=1.2*dp;ctx.stroke();
+ ctx.textAlign='center';ctx.fillStyle=c>=6.4?'#E5489A':'#F2EEE6';ctx.font=`800 ${15*dp}px Archivo,sans-serif`;ctx.fillText(st,mx,by+20*dp);ctx.fillStyle='#C9CED6';ctx.font=`500 ${12*dp}px Archivo,sans-serif`;ctx.fillText(s2,mx,by+38*dp);ctx.textAlign='left';
+ ctx.restore()}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.mfb');if(!b)return;if(MFX&&!MFX.end)mfStop();else mfStart()});
+cv.addEventListener('pointerdown',()=>{if(MFX&&!MFX.end&&performance.now()-MFX.t0>600)mfStop()});
+if(innerWidth<900){let vr=0;const upd=()=>{vr=0;if(document.body.classList.contains('isintro')){if(VOFF){VOFF=0;draw()}return}const r=cv.getBoundingClientRect(),v=Math.round(Math.max(0,-r.top)/2*devicePixelRatio);if(Math.abs(v-VOFF)>1){VOFF=v;draw()}};addEventListener('scroll',()=>{if(!vr)vr=requestAnimationFrame(upd)},{passive:true})}
 $('jbtn').onclick=$('fabj').onclick=()=>{JOUR?jourEnd():jourStart()};$('jstop').onclick=jourEnd;
 
 }
@@ -850,5 +911,23 @@ body.isintro .fab,body.isintro .hint>p{display:none!important}
 #lor .cb{flex:0 0 auto!important;width:auto!important;min-width:0!important;padding:5px 8px!important;font-size:11.5px!important;white-space:nowrap}
 #lor .cb[aria-pressed=true]{border-color:var(--or)!important;color:var(--or)!important}
 @media(max-width:900px){#lor{flex-wrap:nowrap!important}}
+
+.mfb{display:block;width:100%;margin:10px 0 12px;padding:12px 14px;border-radius:12px;border:1px solid var(--or);background:#E5489A22;color:#fff;font-weight:800;font-size:14px;cursor:pointer;text-align:left}
+.mfb:hover{background:#E5489A40}
+@media(max-width:900px){
+ body:not(.isintro) #map{position:sticky;top:-22svh;z-index:4}
+ .pop .tabs{top:40svh!important}
+}
+
+.effb{margin:6px 0 14px;padding:10px 10px 8px;border:1px solid var(--ln);border-radius:12px;background:#151A21}
+.efft{font-size:12.5px;color:var(--ink);margin-bottom:2px}.efft b{color:#E5489A}
+.effs{font-size:10.5px;color:var(--mu);margin-bottom:8px}
+.er{display:grid;grid-template-columns:118px 1fr 52px;gap:8px;align-items:center;font-size:12px;margin:4px 0}
+.er span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.er.ref span,.er.ref b{color:#E5489A;font-weight:800}
+.ebar{position:relative;height:14px;background:#1D232C;border-radius:4px}.ebar>div{height:100%;border-radius:4px}
+.ebar u{position:absolute;top:-3px;bottom:-3px;width:0;border-left:2px dashed #E5489A;text-decoration:none}
+.er b{text-align:right;font-family:'IBM Plex Mono',monospace;font-size:12px}
+.cr{grid-template-columns:118px 1fr 112px!important}.cr.ref span{color:#E5489A;font-weight:700}
+.cpc{font-style:normal;font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--mu);margin-left:6px;font-weight:500}.cpc.top{color:#E5489A}
 </style>
 </body></html>
