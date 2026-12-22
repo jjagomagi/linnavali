@@ -72,7 +72,9 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 <button id="feedb" hidden></button>
 <div class="mbr"><button id="gateb" class="tg" aria-pressed="false" title="Lennujaam 3,9 mln ja Vanasadam 7 mln reisijat aastas lisanduvad sihtkohtadena"><i></i>Lennujaam ja sadam<small style="display:block;margin-left:34px;color:var(--mu);font-size:10.5px">reisijad + lennukid, laevad</small></button></div>
 <div class="mbl">Väli arvutatakse</div><div class="mbr" id="qmr"><button class="cb" data-q="hoone" aria-pressed="true">hoonete mahust</button><button class="cb" data-q="inim" aria-pressed="false">inimestest</button></div>
-<div class="mbl">Talsinki tunnel</div><div class="mbr" id="tunr"><button class="cb" data-k="" aria-pressed="true">Ei</button><button class="cb" data-k="ylem" aria-pressed="false">Ülemiste</button><button class="cb" data-k="kesk" aria-pressed="false">Kesklinn</button></div>
+<div class="mbl">Rail Baltica</div>
+<div class="mbr"><button id="rbb" class="tg" aria-pressed="false" title="Regionaalrong Ülemiste, Assaku, Luige, Saku, Kurtna"><i></i>Rail Baltica<small style="display:block;margin-left:34px;color:var(--mu);font-size:10.5px">regionaalrong iga 30 min</small></button></div>
+<div class="mbl">Talsinki tunnel</div><div class="mbr" id="tunr"><button class="cb" data-k="" aria-pressed="true">Ei</button><button class="cb" data-k="ylem" aria-pressed="false">Ülemiste</button><button class="cb" data-k="kesk" aria-pressed="false">Kesklinn</button><button class="cb" data-k="arh" aria-pressed="false">+Arh</button></div>
 <div class="mbl mbpre">Valmislahendused</div><div class="mbr mbpre" id="mpres"></div>
 <div class="mbl">Võrdlus tipptunnil</div>
 <div class="mbr"><button id="rbtn" class="cb">▶ Kärberi → TTÜ</button></div>
@@ -200,7 +202,7 @@ function hp(li,i,p){const c=HUB&&HUB.map.get(li+':'+i);return c?[c.x,c.y]:p}
 function drawHubs(){const dp=devicePixelRatio;for(const c of HUB.hubs){const[a,b]=W2S(c.x,c.y);const cols=[...new Set(c.m.map(q=>q.c))];const sq=c.m.some(q=>q.sq);
   const k=cols.length,r0=(4+3.6*k)*dp;ctx.beginPath();if(sq)ctx.rect(a-r0-2*dp,b-r0-2*dp,2*r0+4*dp,2*r0+4*dp);else ctx.arc(a,b,r0+2*dp,0,7);ctx.fillStyle='#0E1116';ctx.fill();
   cols.forEach((col,j)=>{const r=r0-j*3.6*dp;ctx.beginPath();if(sq)ctx.rect(a-r,b-r,2*r,2*r);else ctx.arc(a,b,r,0,7);ctx.strokeStyle=col;ctx.lineWidth=2.8*dp;ctx.stroke()});if(c.m.some(q=>q.c==='#E5489A'||q.c==='#4FC3F7')){ctx.fillStyle='#fff';ctx.font=`800 ${11*dp}px Archivo,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('M',a,b+0.5*dp);ctx.textAlign='left';ctx.textBaseline='alphabetic'}}}
-function drawLine(L,cur,li){const m=MODES[L.mode],dp=devicePixelRatio,st=L.st.map((p,i)=>hp(li,i,p));
+function drawLine(L,cur,li){const m=L.col?{...MODES[L.mode],c:L.col}:MODES[L.mode],dp=devicePixelRatio,st=L.st.map((p,i)=>hp(li,i,p));
  for(let i=1;i<st.length;i++){const t=segType(L,i),sp=segPts(L,i,st);for(let j=1;j<sp.length;j++){const[a,b]=W2S(sp[j-1][0],sp[j-1][1]),[c,d]=W2S(sp[j][0],sp[j][1]);
   const len=Math.hypot(c-a,d-b)||1,ux=(c-a)/len,uy=(d-b)/len,nx=-uy,ny=ux;
   const seg=(o=0,sx=0,sy=0)=>{ctx.beginPath();ctx.moveTo(a+nx*o*dp+sx,b+ny*o*dp+sy);ctx.lineTo(c+nx*o*dp+sx,d+ny*o*dp+sy);ctx.stroke()};
@@ -239,7 +241,7 @@ const c=polyLen(pts),P=ta[ta.length-1];if(P<=0)return null;const nv=Math.max(1,M
 function linePat(L,rev,li){const m=MODES[L.mode];const s2=L.st.map((p,i)=>hp(li,i,p));let pts=[s2[0]],idx=[0];for(let i=1;i<s2.length;i++){pts.push(...segPts(L,i,s2).slice(1));idx.push(pts.length-1)}const pc=polyLen(pts);let d=idx.map(k=>pc[k]);
  if(rev){pts=pts.slice().reverse();const T=d[d.length-1];d=d.map(x=>T-x).reverse()}
  const k=d.length,Ltot=d[k-1],dw=L.mode==='kerg'?15:m.v>30?20:25,tot=Ltot/((L.v||m.v)/3.6),vc=Ltot/Math.max(tot-dw*(k-2),tot*0.5);const ta=[0],td=[0];
- for(let i=1;i<k;i++){ta.push(td[i-1]+(d[i]-d[i-1])/vc);td.push(ta[i]+(i<k-1?dw:0))}{const o=mkPat(pts,d,ta,td,m.hw,m.c,4.2,'new');o.nc=(L.mode==='tramm'||L.mode==='kiirtramm')?2:(L.mode==='buss'?1:4);return o}}
+ for(let i=1;i<k;i++){ta.push(td[i-1]+(d[i]-d[i-1])/vc);td.push(ta[i]+(i<k-1?dw:0))}{const o=mkPat(pts,d,ta,td,L.hw||m.hw,L.col||m.c,4.2,'new');o.nc=(L.mode==='tramm'||L.mode==='kiirtramm')?2:(L.mode==='buss'?1:4);return o}}
 const KC={rail:['#8FA8FF',3.2],tram:['#3FBF8F',2.6],bus:['#FFD54F',2.2]};
 function buildVeh(){const V=[];for(const o of D.veh||[]){if(o.k==='bus'&&!BON)continue;STARTS=o.s;const p=mkPat(o.p,o.c,o.ta,o.td,o.hw,KC[o.k][0],KC[o.k][1],o.k);STARTS=null;if(p)V.push(p)}
  if(computed){HUB=makeHubs([...lines]);lines.forEach((L,li)=>{for(const rv of[0,1]){const p=linePat(L,rv,li);if(p)V.push(p)}})}VEH=V}
@@ -350,7 +352,9 @@ function drawScene(){if(READY)save();
  const ALL=[...lines];if(cur.length)ALL.push({mode,st:cur,vt:vtype});HUB=makeHubs(ALL);
  for(const[ri,[nm,x0,y0]]of D.rstops.entries()){const[x,y]=hp('r',ri,[x0,y0]);const[a,b]=W2S(x,y);if(HUB.map.has('r:'+ri)){if(view.s>0.07){ctx.fillStyle='#8FA8FF';ctx.fillText(nm,a+12*devicePixelRatio,b-10*devicePixelRatio)}continue}ctx.beginPath();ctx.arc(a,b,3*devicePixelRatio,0,7);ctx.fillStyle='#0E1116';ctx.fill();ctx.lineWidth=1.5*devicePixelRatio;ctx.stroke();
   if(view.s>0.07){ctx.fillStyle='#8FA8FF';ctx.fillText(nm,a+6*devicePixelRatio,b-5*devicePixelRatio)}}
- if(TUN){const[a,b]=W2S(TUN.x,TUN.y),[c,d]=W2S(TUN.x+2500,6600000);ctx.setLineDash([10*devicePixelRatio,6*devicePixelRatio]);ctx.strokeStyle='#B39DFF';ctx.lineWidth=4*devicePixelRatio;ctx.beginPath();ctx.moveTo(a,b);ctx.bezierCurveTo(a,b-(b-d)*0.4,c,d+(b-d)*0.3,c,d);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#B39DFF';ctx.font=`800 ${13*devicePixelRatio}px Archivo,sans-serif`;ctx.fillText('Talsinki tunnel → Helsingi ~30 min',c+8*devicePixelRatio,d+16*devicePixelRatio);ctx.beginPath();ctx.arc(a,b,8*devicePixelRatio,0,7);ctx.fill()}
+ if(TUN){const P=TUN.pts||[[TUN.x,TUN.y]],dp=devicePixelRatio,[a,b]=W2S(P[0][0],P[0][1]),[c,d]=W2S(TUN.x+2500,6600000);ctx.setLineDash([10*dp,6*dp]);ctx.strokeStyle='#B39DFF';ctx.lineWidth=4*dp;ctx.beginPath();
+  if(P.length>1){const[e,f]=W2S(P[1][0],P[1][1]);ctx.moveTo(e,f);ctx.lineTo(a,b)}else ctx.moveTo(a,b);ctx.bezierCurveTo(a,b-(b-d)*0.4,c,d+(b-d)*0.3,c,d);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#B39DFF';ctx.font=`800 ${13*dp}px Archivo,sans-serif`;ctx.fillText('Talsinki tunnel → Helsingi ~30 min',c+8*dp,d+16*dp);
+  for(const p of P){const[x,y]=W2S(p[0],p[1]);ctx.beginPath();ctx.arc(x,y,8*dp,0,7);ctx.fillStyle='#B39DFF';ctx.fill();ctx.lineWidth=2*dp;ctx.strokeStyle='#0E1116';ctx.stroke()}}
  ctx.setLineDash([4,4]);ctx.strokeStyle='#E5489A55';ctx.lineWidth=1*devicePixelRatio;poly(D.center,1);ctx.stroke();ctx.setLineDash([]);
 if(false){const F=feederNet();ctx.lineCap='round';for(const pass of[0,1]){ctx.strokeStyle=pass?'rgba(255,213,79,.75)':'rgba(14,17,22,.7)';ctx.lineWidth=(pass?1.6:3.6)*devicePixelRatio;poly(F,0);ctx.stroke()}}
  ctx.globalAlpha=computed?1:0.45;lines.forEach((L,i)=>drawLine(L,0,i));ctx.globalAlpha=1;if(cur.length)drawLine({mode,st:cur,vt:vtype},1,lines.length);ctx.globalAlpha=computed?1:0.6;drawHubs();ctx.globalAlpha=1;
@@ -467,13 +471,13 @@ function apply(T,L,own){const m=MODES[L.mode],st=L.st,k=st.length,b=st.map(p=>bl
  const vm=(L.v||m.v)*1000/60;const ride=(s,t)=>Math.abs(d[s]-d[t])/vm;
  const A=new Float32Array(n*k),E=new Float32Array(k*n);
  for(let s=0;s<k;s++){const bs=b[s];for(let i=0;i<n;i++){const dd=Math.hypot(X[i]-st[s][0],Y[i]-st[s][1]);let w=dd*1.3/83,wa=w;if(L.mode==='metroo'||L.mode==='kerg'){if(dd>500&&dd<3500)w=Math.min(w,4+2.5+dd*1.3/300+1);wa=w;if(dd<4000)wa=Math.min(wa,2+dd*1.3/250);if((s===0||s===k-1)&&dd<8000)wa=Math.min(wa,5+dd*1.3/500)}
-  A[i*k+s]=Math.min(T[i*n+bs],wa)+m.hw/2+(L.ext?0:(m.pen??PEN));E[s*n+i]=Math.min(T[bs*n+i],w)}}
+  A[i*k+s]=Math.min(T[i*n+bs],wa)+(L.hw||m.hw)/2+(L.ext?0:(m.pen??PEN));E[s*n+i]=Math.min(T[bs*n+i],w)}}
  const M=new Float32Array(n*k);
  for(let i=0;i<n;i++)for(let t=0;t<k;t++){let best=1e9;for(let s=0;s<k;s++){if(s===t)continue;const v=A[i*k+s]+ride(s,t);if(v<best)best=v}M[i*k+t]=best}
  const Tn=own?T:T.slice();
  for(let i=0;i<n;i++){const row=i*n;for(let t=0;t<k;t++){const mv=M[i*k+t];if(mv>=255)continue;const eo=t*n;for(let j=0;j<n;j++){const v=mv+E[eo+j];if(v<Tn[row+j])Tn[row+j]=v}}}
  return Tn}
-function field(T){const F=new Float32Array(n);const tb=TUN?blk(TUN.x,TUN.y):-1,qh=TUN?QHEL():0;for(let i=0;i<n;i++){let s=0;const r=i*n;for(let j=0;j<n;j++)s+=Q[j]*LUT[Math.min(255,T[r+j]|0)];if(tb>=0)s+=qh*LUT[Math.min(255,(T[r+tb]|0)+TUN.tt)];F[i]=s}return F}
+function field(T){const F=new Float32Array(n);const TP=TUN?(TUN.pts||[[TUN.x,TUN.y,TUN.tt]]).map(p=>[blk(p[0],p[1]),p[2]]):[],tb=TP.length?1:-1,qh=TUN?QHEL():0;for(let i=0;i<n;i++){let s=0;const r=i*n;for(let j=0;j<n;j++)s+=Q[j]*LUT[Math.min(255,T[r+j]|0)];if(tb>=0){let m=255;for(const[b,t]of TP){const v=(T[r+b]|0)+t;if(v<m)m=v}s+=qh*LUT[Math.min(255,m)]}F[i]=s}return F}
 let VIR=-1,KAR=-1,TTU=-1,LASTCOL=null,COL0=null,COLC=null,COLN=null;
 function access(T){if(VIR<0){VIR=blk(542856,6588952);KAR=blk(550896,6590208);TTU=blk(537996,6584192)}
  let sT=0,pT=0,vir=0,dsum=0,tsum=0,bn=0,bs=0;
@@ -503,10 +507,10 @@ function stats(T,ls){const F=field(T);let a=0,b=0;const gain=new Float32Array(n)
  COLN=LASTCOL;const ms=modal(T);return{v:{ms,g,c,haare,haT,km,kt,cap,om,ann,bcr,cT:ac.cT,vir:ac.vir,spd:ac.spd,ktt:ac.kt,bn:ac.bn,bm:ac.bm,hy:h*9*300},gain,F}}
 function crowd(now,base,total,step){const N=Math.ceil(total/step),a=Math.round(base/step),b=Math.round(now/step);let s='';
  for(let i=0;i<N;i++){const c=i<Math.min(a,b)?'#C9CED6':i<b?'#E5489A':'#2A313B';s+=`<svg class="pi" style="fill:${c}"><use href="#pp"/></svg>`}return `<div class="crowd">${s}</div>`}
-let TUN=null;const TUNS={ylem:{n:'Ülemiste',x:545068,y:6587554,tt:35},kesk:{n:'Kesklinn (Viru)',x:542856,y:6588952,tt:33}};
+let TUN=null;const TUNS={ylem:{n:'Ülemiste',x:545068,y:6587554,tt:35},kesk:{n:'Kesklinn (Viru)',x:542856,y:6588952,tt:33},arh:{n:'Kesklinn ja Ülemiste/lennujaam',x:542856,y:6588952,tt:33,pts:[[542856,6588952,33],[545068,6587554,37]]}};
 function QHEL(){const qb=QB||Q,P_=P.reduce((a,b)=>a+b,0);return 1.25e6*qb.reduce((a,b)=>a+b,0)/P_}
 function setTun(k){TUN=k?TUNS[k]:null;[...$('tunr').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===(k||'')));F0=field(T0);DEN=null;today=stats(T0,[]).v;const s=stats(Tbase||T0,computed?lines:[]);CMP={};
- phase(TUN?'Talsinki tunnel: Helsingi 1,25 mln elanikku '+TUN.tt+' min kaugusel jaamast '+TUN.n:'Talsinki tunnel välja');grow(s.F,s.v,TUN?[[TUN.x,TUN.y]]:[[542856,6588952]],1800,1200,()=>setTimeout(()=>phase(''),1800))}
+ phase(TUN?'Talsinki tunnel: Helsingi 1,25 mln elanikku '+TUN.tt+' min kaugusel: '+TUN.n:'Talsinki tunnel välja');grow(s.F,s.v,TUN?[[TUN.x,TUN.y]]:[[542856,6588952]],1800,1200,()=>setTimeout(()=>phase(''),1800))}
 let FEED=true,GATES=false,QB=null,GQ=null,QMODE='hoone',QH0=null,QP0=null;
 function baseQ(){if(!QH0){QH0=Q.slice();let sw=0,sp=0;for(let i=0;i<n;i++){if(TL[i]){sw+=W[i];sp+=P[i]}}const jf=300000/Math.max(1,sw),qpp=QH0.reduce((a,b)=>a+b,0)/QH0.reduce((a,b,i)=>a+P[i]+W[i]*jf,0);
   QP0=new Float32Array(n);for(let i=0;i<n;i++)QP0[i]=(P[i]+W[i]*jf)*qpp}return QMODE==='inim'?QP0:QH0}
@@ -664,6 +668,9 @@ const FOTO={kerg:['foto_kerg.jpg','Kergmetroo päriselus: juhita rong Brescias, 
  rong:['foto_rong.jpg','Linnarong: Elroni Stadler FLIRT Balti jaamas','Dmitry G, avalik omand']};
 function fotoHTML(){if(!computed||!lines.length)return'';const ms=[...new Set(lines.map(L=>L.mode))].filter(m=>FOTO[m]);if(!ms.length)return'';
  return '<div class="fotos" style="--n:'+Math.min(ms.length,3)+'">'+ms.slice(0,3).map(m=>{const[f,c,a]=FOTO[m];return `<figure class="foto" style="--mc:${MODES[m].c}"><img src="${f}" alt="${c}" loading="lazy"><figcaption><i class="fsw"></i>${c}<small>Foto: ${a} · Wikimedia Commons</small></figcaption></figure>`}).join('')+'</div>'}
+
+const RB={name:'Rail Baltica',mode:'rong',v:100,hw:30,col:'#F2EEE6',rb:1,st:[[545068,6587554],[546600,6582500],[543000,6577500],[538900,6570300],[536800,6563200]]};
+$('rbb').onclick=()=>{if(INTRO)setIntro(false);const on=!lines.some(L=>L.rb);if(on)lines.push({...RB,st:RB.st.map(p=>p.slice())});else lines=lines.filter(L=>!L.rb);$('rbb').setAttribute('aria-pressed',on);listLines();anim++;gShow=F0.slice();kv=today;if(lines.length)recompute(null,1);else draw()};
 $('jbtn').onclick=$('fabj').onclick=()=>{JOUR?jourEnd():jourStart()};$('jstop').onclick=jourEnd;
 
 }
