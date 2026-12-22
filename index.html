@@ -81,7 +81,8 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 <button id="mbdone" class="mbdone">✓ Valmis</button></div><button id="go" class="gobtn">▶ Arvuta potentsiaal<small>käivita uuesti</small></button><svg width="0" height="0" style="position:absolute"><symbol id="pp" viewBox="0 0 24 24"><circle cx="12" cy="4.6" r="3.4"/><path d="M6.8 10.2q0-1.8 1.8-1.8h6.8q1.8 0 1.8 1.8v6.3h-2.4v7h-5.6v-7H6.8z"/></symbol></svg><div class="pop" id="pop"></div><div class="foot" style="bottom:auto;top:16px">Põhineb Jaan Jagomägi magistritööl „Linnaväli“ · +Arhitektid</div><div id="busy">Arvutan…</div>
 
 </div>
-<aside>
+<aside id="aside">
+<div class="asb"><button id="asdraw" class="asdraw">✎ Joonista oma liin</button><button id="asmore" class="asmore">Kaardi vaade ja legend ▾</button></div>
 <h2>Liini tüüp</h2>
 <div class="modes" id="modes"></div>
 <h2>Rööbastee asend <span style="font-weight:400">(automaatne: metroo kesklinnas tunnelis, mujal estakaadil)</span></h2>
@@ -645,6 +646,9 @@ function jourUI(){const el=$('jour'),inn=$('jourin');el.style.display='block';$(
 function drawJour(){if(!JOUR)return;const dp=devicePixelRatio;const mk=(p,lab,col)=>{const[a,b]=W2S(p[0],p[1]);ctx.beginPath();ctx.arc(a,b,11*dp,0,7);ctx.fillStyle=col;ctx.fill();ctx.lineWidth=2.5*dp;ctx.strokeStyle='#0E1116';ctx.stroke();ctx.fillStyle='#0E1116';ctx.font=`800 ${12*dp}px Archivo,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(lab,a,b+0.5*dp);ctx.textAlign='start';ctx.textBaseline='alphabetic'};
  if(JA&&JB){const[a,b]=W2S(JA[0],JA[1]),[c,d]=W2S(JB[0],JB[1]);ctx.setLineDash([6*dp,6*dp]);ctx.strokeStyle='#F2EEE6';ctx.lineWidth=2*dp;ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.stroke();ctx.setLineDash([])}
  if(JA)mk(JA,'A','#E5489A');if(JB)mk(JB,'B','#4CC9F0')}
+
+$('asdraw').onclick=()=>{$('fabadd').click();window.scrollTo({top:0,behavior:'smooth'})};
+$('asmore').onclick=()=>{const o=$('aside').classList.toggle('open');$('asmore').textContent=o?'Peida ▴':'Kaardi vaade ja legend ▾'};
 $('jbtn').onclick=$('fabj').onclick=()=>{JOUR?jourEnd():jourStart()};$('jstop').onclick=jourEnd;
 
 }
@@ -752,5 +756,14 @@ aside h2{font-family:var(--disp);font-stretch:115%;text-transform:uppercase;lett
 .jsum{margin-top:10px;font-size:13px}.jsum b{color:var(--or);font-size:13px!important;font-weight:700;line-height:1.2!important}
 .jb{border-color:var(--arter)!important}.jb.on{background:#4CC9F022!important}
 @media(max-width:900px){.fabj{left:12px;right:auto}}
+
+.asb{display:none}
+@media(max-width:900px){
+ aside .asb{display:flex;flex-direction:column;gap:10px;margin-bottom:6px}
+ .asdraw{background:var(--or)!important;border-color:var(--or)!important;color:var(--onor)!important;font-weight:800;font-size:17px;padding:16px!important;border-radius:14px!important}
+ .asmore{background:transparent!important;border:1px solid var(--ln)!important;color:var(--mu)!important;border-radius:14px!important;padding:12px!important;font:inherit;font-size:14px}
+ aside:not(.open)>*:not(.asb){display:none!important}
+ aside.open>h2:first-of-type,aside.open>#modes,aside.open>#vts,aside.open>#vts+.row,aside.open>h2:nth-of-type(2){display:none!important}
+}
 </style>
 </body></html>
