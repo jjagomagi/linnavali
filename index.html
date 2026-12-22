@@ -71,7 +71,7 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 <div class="mbr"><button id="hfb" class="tg" aria-pressed="false"><i></i>Väli hoonetel (test)</button></div>
 <div class="mbl">Stsenaarium</div>
 <button id="feedb" hidden></button>
-<div class="mbr"><button id="gateb" class="tg" aria-pressed="false" title="Lennujaam 3,9 mln ja Vanasadam 7 mln reisijat aastas lisanduvad sihtkohtadena"><i></i>Lennujaam ja sadam<small style="display:block;margin-left:34px;color:var(--mu);font-size:10.5px">reisijad + lennukid, laevad</small></button></div>
+<div class="mbr"><button id="gateb" class="tg" aria-pressed="false" title="Lennujaam 3,8 mln ja Vanasadam 8,3 mln reisijat aastas lisanduvad sihtkohtadena. Lennukid ja laevad liiguvad kaardi kella järgi: hommikul umbes 10 lendu tunnis, laev iga 30 min."><i></i>Lennujaam ja sadam<small style="display:block;margin-left:34px;color:var(--mu);font-size:10.5px">reisijad + lennukid, laevad</small></button></div>
 <div class="mbl">Väli arvutatakse</div><div class="mbr" id="qmr"><button class="cb" data-q="hoone" aria-pressed="true">hoonete mahust</button><button class="cb" data-q="inim" aria-pressed="false">inimestest</button></div>
 <div class="mbl">Linnaosa</div>
 <div class="mbr" id="lor" style="flex-wrap:wrap"></div>
@@ -525,16 +525,18 @@ function baseQ(){if(!QH0){QH0=Q.slice();let sw=0,sp=0;for(let i=0;i<n;i++){if(TL
 function rebase(msg,orig){QB=baseQ().slice();const P_=P.reduce((a,b)=>a+b,0),qpp=QB.reduce((a,b)=>a+b,0)/P_;GQ=QB.slice();for(const g of GATE)GQ[blk(g.x,g.y)]+=g.pax/365*qpp;
  Q=GATES?GQ:QB;F0=field(T0);DEN=null;today=stats(T0,[]).v;const s=stats(Tbase||T0,computed?lines:[]);CMP={};const ix=[...F0].map((f,i)=>TL[i]?f:0).sort((a,b)=>a-b);FREF=ix[Math.floor(ix.length*0.998)]*1.35;
  phase(msg);grow(s.F,s.v,orig,1800,1200,()=>setTimeout(()=>phase(''),1600));vlegend()}
-const GATE=[{n:'Lennujaam',x:545500,y:6586800,pax:3.9e6},{n:'Vanasadam',x:543700,y:6589950,pax:7.0e6}];
+const GATE=[{n:'Lennujaam',x:545500,y:6586800,pax:3.8e6},{n:'Vanasadam',x:543700,y:6589950,pax:8.3e6}];
 function setGates(on){GATES=on;$('gateb').setAttribute('aria-pressed',on);rebase(on?'Lennujaam ja sadam lisanduvad sihtkohtadena':'Lennujaam ja sadam välja',GATE.map(g=>[g.x,g.y]))}
 let PLN=null,SHP=null;
 function drawGates(){if(!GATES||RACE)return;const dp=devicePixelRatio*Math.max(.6,Math.min(1,cv.height/devicePixelRatio/800)),T=performance.now()/1000;
  if(!PLN){PLN=new Path2D('M0 -11 L2 -3 L10 2 L10 4 L2 2 L1.5 8 L4 10 L4 11.5 L0 10.5 L-4 11.5 L-4 10 L-1.5 8 L-2 2 L-10 4 L-10 2 L-2 -3 Z');SHP=new Path2D('M-4 -12 L4 -12 L5 8 L0 13 L-5 8 Z M-2.5 -8 L2.5 -8 L2.5 -2 L-2.5 -2 Z')}
  const ic=(x,y,ang,path,col,sc)=>{const[a,b]=W2S(x,y);if(a<-40||b<-40||a>cv.width+40||b>cv.height+40)return;ctx.save();ctx.translate(a,b);ctx.rotate(ang);ctx.scale(dp*sc,dp*sc);ctx.fillStyle=col;ctx.strokeStyle='#0E1116';ctx.lineWidth=1.2;ctx.fill(path,'evenodd');ctx.stroke(path);ctx.restore()};
  const rw=[[541500,6586250],[545500,6586800],[549500,6587350]],dx=rw[2][0]-rw[0][0],dy=rw[2][1]-rw[0][1],L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L,head=Math.atan2(-uy,ux)+Math.PI/2;
- for(let k=0;k<3;k++){const ph=(T/8+k/3)%1,land=k%2===0;const d=land?(-14000+ph*16000):(1500+ph*16000);const x=rw[1][0]+ux*d,y=rw[1][1]+uy*d;
+ const st=simT(),PS=360,PD=260;// hommikune tipp: ~10 lendu tunnis, 1 s = 1 min
+ for(let k=-1;k<=0;k++){const sl=Math.floor(st/PS)+k,t0=sl*PS+((sl*137)%5)*24,dt=st-t0;if(dt<0||dt>PD)continue;const ph=dt/PD,land=((sl%2)+2)%2===0;const d=land?(-14000+ph*15500):(1500+ph*15500);const x=rw[1][0]+ux*d,y=rw[1][1]+uy*d;
   const sc=0.9+0.9*Math.min(1,Math.abs(d<0?d:d-1500)/9000);ic(x,y,head,PLN,'#E6E7E8',sc)}
- const port=[GATE[1].x,GATE[1].y+400];for(let k=0;k<2;k++){const ph=(T/22+k/2)%1,out=k===0,d=out?ph*14000:(1-ph)*14000;const x=port[0]+d*0.12,y=port[1]+d;ic(x,y,(out?0:Math.PI)+0.12,SHP,'#8FD4FF',1.25)}
+ const port=[GATE[1].x,GATE[1].y+400],SS=1800,SD=1200;// reisilaev iga 30 min, sõit lahes ~20 min
+ for(let k=-1;k<=0;k++){const sl=Math.floor(st/SS)+k,dt=st-sl*SS;if(dt<0||dt>SD)continue;const ph=dt/SD,out=((sl%2)+2)%2===0,d=out?ph*14000:(1-ph)*14000;const x=port[0]+d*0.12,y=port[1]+d;ic(x,y,(out?0:Math.PI)+0.12,SHP,'#8FD4FF',1.25)}
  for(const g of GATE){const[a,b]=W2S(g.x,g.y),R=Math.sqrt(g.pax/365)*14*view.s*(1+0.12*Math.sin(T*2+g.x));const gr=ctx.createRadialGradient(a,b,0,a,b,R);gr.addColorStop(0,'rgba(255,220,150,.55)');gr.addColorStop(0.4,'rgba(229,72,154,.25)');gr.addColorStop(1,'rgba(229,72,154,0)');ctx.fillStyle=gr;ctx.beginPath();ctx.arc(a,b,R,0,7);ctx.fill()}
  for(const g of GATE){const[a,b]=W2S(g.x,g.y);ctx.fillStyle='#fff';ctx.font=`700 ${12*devicePixelRatio}px Archivo,sans-serif`;ctx.fillText(g.n+' · '+fmt(g.pax/1e6,1)+' mln/a',a+12*devicePixelRatio,b+4*devicePixelRatio)}}let PTAB='kasu',AC=null,AGB=null,CMP={},CMPRUN=false,AUTOCMP=false;
 function cmpRun(){if(CMPRUN||!T0)return;if(LOWMEM&&PTAB!=='cmp')return;const todo=Object.keys(PRE).filter(k=>!CMP[k]);if(!todo.length){if(AUTOCMP){AUTOCMP=false;setTimeout(()=>{PTAB='cmp';renderKPI(kv||today)},2500)}return}CMPRUN=true;
