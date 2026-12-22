@@ -766,10 +766,10 @@ let PWB=null;
 function pwSum(F){let s=0;for(let i=0;i<n;i++)if(TL[i]&&P[i])s+=P[i]*F[i];return s}
 function drawPWR(){if(!F0||!P||!READY)return;if(PWB==null)PWB=pwSum(F0);const F=gShow||F0,v=100*pwSum(F)/PWB,d=v-100,dp=devicePixelRatio,mob=innerWidth<900;
  const K=kv||today,c30=K&&K.cT?K.cT:0,c0=today&&today.cT?today.cT:c30;
- const lab='LINNA POTENTSIAAL',big=fmt(v,0),sub=Math.abs(d)<0.5?'täna = 100':(d>0?'+':'−')+fmt(Math.abs(d),1)+' % tänasest',l3=c30?k0(c30)+' inimest 30 min kaugusel':'',dc0=c30-c0,l4=mob?'':'keskmise tallinlase jaoks ühistranspordiga'+(Math.abs(dc0)>500?' ('+(dc0>0?'+':'−')+k0(Math.abs(dc0))+')':'');
+ const lab='LINNA POTENTSIAAL',big=fmt(v,0),sub=Math.abs(d)<0.5?'täna = 100':(d>0?'+':'−')+fmt(Math.abs(d),1)+' % tänasest',l3=c30?(mob?'30 min: '+k0(c30)+' inimest':k0(c30)+' inimest 30 min kaugusel'):'',dc0=c30-c0,l4=mob?'':'keskmise tallinlase jaoks ühistranspordiga'+(Math.abs(dc0)>500?' ('+(dc0>0?'+':'−')+k0(Math.abs(dc0))+')':'');
  ctx.save();const f1=`700 ${9.5*dp}px Archivo,sans-serif`,f2=`800 ${26*dp}px Archivo,sans-serif`,f3=`600 ${11*dp}px Archivo,sans-serif`,f4=`500 ${9.5*dp}px Archivo,sans-serif`;
  ctx.font=f2;const wb=ctx.measureText(big).width;ctx.font=f3;const ws=ctx.measureText(sub).width,w3=ctx.measureText(l3).width;ctx.font=f4;const w4=ctx.measureText(l4).width;ctx.font=f1;const w1=ctx.measureText(lab).width;
- const W=Math.max(w1,wb+8*dp+ws,w3,w4)+24*dp,H=(c30?(mob?80:96):66)*dp,mbot=mob&&!MFX&&!INTRO,x=mbot?10*dp:cv.width-W-(mob?10:14)*dp,y=mbot?cv.height-H-(VOFF<4?72:10)*dp:Math.max(0,2*VOFF)+(mob?(VOFF<4?150:10):14)*dp,on=d>=0.5;
+ const W=Math.max(w1,wb+8*dp+ws,w3,w4)+24*dp,H=(c30?(mob?80:96):66)*dp,x=cv.width-W-(mob?8:14)*dp,y=Math.max(0,2*VOFF)+(mob?8:14)*dp,on=d>=0.5;
  ctx.fillStyle='#0E1116eb';ctx.beginPath();ctx.roundRect(x,y,W,H,12*dp);ctx.fill();ctx.lineWidth=1.4*dp;ctx.strokeStyle=on?'#E5489A':'#2A313B';ctx.stroke();
  const bw=W-24*dp,by=y+50*dp,f=Math.max(0,Math.min(1,Math.log(Math.max(v,60)/60)/Math.log(10)));ctx.fillStyle='#1D232C';ctx.fillRect(x+12*dp,by,bw,3*dp);ctx.fillStyle=on?'#E5489A':'#8C96A8';ctx.fillRect(x+12*dp,by,bw*f,3*dp);ctx.fillStyle='#F2EEE6';ctx.fillRect(x+12*dp+bw*(Math.log(100/60)/Math.log(10))-1*dp,by-3*dp,2*dp,9*dp);
  ctx.fillStyle='#8C96A8';ctx.font=f1;ctx.fillText(lab,x+12*dp,y+16*dp);
