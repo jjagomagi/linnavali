@@ -126,8 +126,8 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 const MODES={
  metroo:{n:'Metroo',d:'4 min tagant, 41 km/h',v:41,hw:4,ct:90,co:25,om:1.3,r:1000,c:'#E5489A',dep:60},
  kerg:{n:'Kergmetroo',d:'juhita, iga 2 min, madalad jaamad',v:40,hw:2,pen:1,ct:70,co:25,om:0.9,r:1000,c:'#4CC9F0',dep:40},
- kiirtramm:{n:'Kiirtramm',d:'ilma tunnelita, oma rajal',v:24,hw:6,ct:20,co:20,om:0.6,r:600,c:'#B39DFF',dep:30},
- tramm:{n:'Tramm',d:'tänaval, sagedased peatused',v:17,hw:7,ct:15,co:15,om:0.6,r:600,c:'#3FD08A',dep:30},
+ kiirtramm:{n:'Kiirtramm',d:'ilma tunnelita, oma rajal',v:24,hw:6,ct:20,co:20,om:0.6,r:600,c:'#E5489A',dep:30},
+ tramm:{n:'Tramm',d:'tänaval, sagedased peatused',v:17,hw:7,ct:15,co:15,om:0.6,r:600,c:'#E5489A',dep:30},
  buss:{n:'Kiirbuss',d:'oma rajal',v:20,hw:6,ct:5,co:5,om:0.4,r:600,c:'#FFD54F',dep:5},
  rong:{n:'Rong',d:'olemasoleval raudteel',v:40,hw:10,ct:4,co:4,om:0.6,r:1000,c:'#B0BEC5',dep:30}};
 const ICON={auto:'<svg viewBox="0 0 40 14"><path d="M2 7h14" stroke="#E5489A" stroke-width="3" stroke-dasharray="4 3"/><path d="M22 7h16" stroke="#E5489A" stroke-width="3"/></svg>',
@@ -586,7 +586,7 @@ const dC=v.cT-t.cT,dH=v.haT-t.haT,dV=v.vir-t.vir;
   <div class="pf">${'Metroo jaamadesse toitebuss (kuni 3,5 km), ratas ja P+R, muudesse peatustesse jalgsi. '}1 täpp = 1000 inimest · <span style="color:#C9CED6">●</span> täna · <span style="color:#E5489A">●</span> lisandub</div>`;
 const car=AC||{spd:24,kt:36};const mx=Math.max(t.ktt,v.ktt,car.kt,1);
  const bar=(lab,min,spd,col,em)=>`<div class="ab"><div class="al">${lab}</div><div class="at"><div class="ar" style="width:${(100*min/mx).toFixed(1)}%;background:${col}"><span>${fmt(min,0)} min</span></div></div><div class="as ${em?'em':''}">${fmt(spd,1)} km/h</div></div>`;
- const ag=`<div class="pt">Aegruum kaardil: kaugus Virust = sõiduaeg</div>${MFB}<div class="pf" style="margin:2px 0 6px">Kaardil: peatused tõmbavad inimesed kokku, uus liin viib nad kesklinna poole, siis asub iga täpp Virust nii kaugel, kui kaua sõit kestab. Ringid 15, 30 ja 45 min. 1 täpp = 300 inimest. <span style="color:#E5489A">●</span> elab metroojaamast kuni 1 km või trammipeatusest kuni 400 m kaugusel ja läheb esmalt jaama. Teised liiguvad otse oma uude aegruumi kohta.</div>`
+ const ag=`<div class="pt">Aegruum kaardil: kaugus Virust = sõiduaeg</div>${MFB}<div class="pf" style="margin:2px 0 6px">Kaardil: peatused tõmbavad inimesed kokku, siis asub iga täpp Virust nii kaugel, kui kaua sõit kestab. Ringid 15, 30 ja 45 min. 1 täpp = 300 inimest. <span style="color:#E5489A">●</span> elab metroojaamast kuni 1 km või trammipeatusest kuni 400 m kaugusel ja läheb esmalt jaama, sealt oma aegruumi kohta. Teised liiguvad otse oma uude aegruumi kohta.</div>`
   +`<div class="line"><span>Kärberi → TTÜ uksest ukseni</span><b>${fmt(t.ktt,0)} → ${fmt(v.ktt,0)} min</b><em>auto ${fmt(car.kt,0)} min · linna keskmine kiirus ${fmt(100*t.spd/car.spd,0)} % → ${fmt(100*v.spd/car.spd,0)} % auto kiirusest</em></div>`;
  $('pop').innerHTML=fotoHTML()+`<div class="tabs"><button data-t="kasu" aria-pressed="${PTAB==='kasu'}">Kasu</button><button data-t="ppl" aria-pressed="${PTAB==='ppl'}">Mõju</button><button data-t="ag" aria-pressed="${PTAB==='ag'}">Aegruum</button><button data-t="cmp" aria-pressed="${PTAB==='cmp'}">Võrdlus</button><button data-t="lg" aria-pressed="${PTAB==='lg'}">Lõige</button></div>`+(PTAB==='lg'?lgHTML():PTAB==='kasu'?kasu:PTAB==='ppl'?ppl:PTAB==='ag'?ag:cmpHTML(v,t));if(PTAB==='ag')drawAG();else if(PTAB==='ppl')drawCrowd(t.cT,v.cT);
 $('kpi').innerHTML=[
@@ -718,24 +718,24 @@ function mfStop(){if(!MFX||MFX.end)return;MFX.end=performance.now();MFX.fading=t
 const smo=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
 function mfTick(){const now=performance.now();if(MFX.end){MFA=1-Math.min((now-MFX.end)/900,1);if(MFA<=0){MFA=0;MFX=null;draw()}}else{const a=Math.min((now-MFX.t0)/900,1);if(MFA>=1&&a>=1)MFX.fading=false;MFA=a}}
 function drawMF(){if(!MFX)return;const now=performance.now(),dp=devicePixelRatio;
- const G=MFX.g,T=(now-MFX.t0)/1000-1,c=T<0?-1:T%13,al=MFX.end?MFA:Math.min(1,(now-MFX.t0)/700);
+ const G=MFX.g,T=(now-MFX.t0)/1000-1,c=T<0?-1:T%11,al=MFX.end?MFA:Math.min(1,(now-MFX.t0)/700);
  ctx.save();ctx.globalAlpha=al;
  // 30 min ring
  const[cx,cy]=W2S(G.vx,G.vy);for(const mm of[15,30,45]){const R=mm*G.K*view.s,h3=mm===30;ctx.setLineDash(h3?[6*dp,6*dp]:[3*dp,5*dp]);ctx.lineWidth=(h3?2.2:1.2)*dp;ctx.strokeStyle=h3?'#E5489Acc':'rgba(201,206,214,.45)';ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.stroke();ctx.setLineDash([]);
  ctx.fillStyle=h3?'#E5489A':'rgba(201,206,214,.8)';ctx.font=`700 ${(h3?12:10.5)*dp}px Archivo,sans-serif`;ctx.fillText(mm+' min'+(h3?' Virust':''),cx+R*0.71+5*dp,cy-R*0.71)}
- if(c<6.4){const ca=c<0?0.5:c<5.6?0.5:0.5*(6.4-c)/0.8;ctx.globalAlpha=al*ca;for(const l of G.LP)for(const p of l.st){const[a,b]=W2S(p[0],p[1]);ctx.beginPath();ctx.arc(a,b,l.rad*view.s,0,7);ctx.fillStyle=l.col+'22';ctx.fill();ctx.lineWidth=1*dp;ctx.strokeStyle=l.col+'aa';ctx.stroke()}ctx.globalAlpha=al}
+ if(c<5){const ca=c<3.2?0.5:0.5*(5-c)/1.8;ctx.globalAlpha=al*ca;for(const l of G.LP)for(const p of l.st){const[a,b]=W2S(p[0],p[1]);ctx.beginPath();ctx.arc(a,b,l.rad*view.s,0,7);ctx.fillStyle=l.col+'22';ctx.fill();ctx.lineWidth=1*dp;ctx.strokeStyle=l.col+'aa';ctx.stroke()}ctx.globalAlpha=al}
  // grey dots (no gain)
  const rd=Math.max(1.3*dp,Math.min(2.6*dp,90*view.s));ctx.fillStyle='rgba(201,206,214,.42)';ctx.beginPath();
- const gu=c<6.4?0:c<8?smo((c-6.4)/1.6):c<12.2?1:1-smo((c-12.2)/0.8);for(const o of G.dots){if(o.imp)continue;const[a,b]=W2S(o.hx+(o.gx-o.hx)*gu,o.hy+(o.gy-o.hy)*gu);ctx.moveTo(a+rd,b);ctx.arc(a,b,rd,0,7)}ctx.fill();
+ const gu=c<3.2?0:c<10?smo((c-3.2)/1.8):1-smo((c-10)/0.8);for(const o of G.dots){if(o.imp)continue;const[a,b]=W2S(o.hx+(o.gx-o.hx)*gu,o.hy+(o.gy-o.hy)*gu);ctx.moveTo(a+rd,b);ctx.arc(a,b,rd,0,7)}ctx.fill();
  // moving dots
  let fadeIn=1,fadeOut=1;let ninn=0;
  const byCol=new Map();
  for(const o of G.dots){if(!o.imp)continue;let x,y;
   if(c<0||c<0.4+o.dl){x=o.hx;y=o.hy}
   else if(c<2.6){const u=smo((c-0.4-o.dl)/1.4);x=o.hx+(o.sx-o.hx)*u;y=o.hy+(o.sy-o.hy)*u}
-  else if(c<6.4){const u=smo((c-2.6)/3.6),l=G.LP[o.l],p=mfAt(l,o.a+(o.b-o.a)*u),ox=o.sx-l.st[0][0]*0,oy=0;x=p[0]+(o.sx-mfAt(l,o.a)[0])*0.8;y=p[1]+(o.sy-mfAt(l,o.a)[1])*0.8}
-  else if(c>=12.2){const u=smo((c-12.2)/0.8);x=o.fx+(o.hx-o.fx)*u;y=o.fy+(o.hy-o.fy)*u}
-  else{const l=G.LP[o.l],p=mfAt(l,o.b),u=smo((c-6.4)/1.6),px=p[0]+(o.sx-mfAt(l,o.a)[0])*0.8,py=p[1]+(o.sy-mfAt(l,o.a)[1])*0.8;x=px+(o.fx-px)*u;y=py+(o.fy-py)*u}
+  else if(c<3.2){x=o.sx;y=o.sy}
+  else if(c<10){const u=smo((c-3.2)/1.8);x=o.sx+(o.fx-o.sx)*u;y=o.sy+(o.fy-o.sy)*u}
+  else{const u=smo((c-10)/0.8);x=o.fx+(o.hx-o.fx)*u;y=o.fy+(o.hy-o.fy)*u}
   const[a,b]=W2S(x,y);let arr=byCol.get(o.col);if(!arr)byCol.set(o.col,arr=[]);arr.push(a,b)}
  ctx.globalAlpha=al*(c<0?1:Math.min(fadeIn+0.6,1))*fadeOut;
  for(const[col,arr]of byCol){ctx.fillStyle='#E5489A';ctx.beginPath();for(let k=0;k<arr.length;k+=2){ctx.moveTo(arr[k]+rd*1.15,arr[k+1]);ctx.arc(arr[k],arr[k+1],rd*1.15,0,7)}ctx.fill()}
@@ -743,11 +743,11 @@ function drawMF(){if(!MFX)return;const now=performance.now(),dp=devicePixelRatio
  // Viru
  ctx.beginPath();ctx.arc(cx,cy,5*dp,0,7);ctx.fillStyle='#fff';ctx.fill();ctx.font=`800 ${12*dp}px Archivo,sans-serif`;ctx.fillText('VIRU',cx+8*dp,cy+4*dp);
  // caption
- const vis0=Math.max(0,2*VOFF),vh=cv.height-vis0;const st=c<0?'Täna: linnaväli kaob, jäävad inimesed':c<2.6?'1 · Peatused tõmbavad inimesi kokku':c<6.4?'2 · Uue liiniga kesklinna poole':c<12.2?'3 · Aegruum: kaugus Virust = sõiduaeg':'Tagasi koju';
- const s2=c>=6.4?`täna ${k0(MFX.v0)} → uue lahendusega ${k0(MFX.v1)} tallinlast`:'1 täpp = 300 inimest · roosa = elab metroojaamast 1 km, trammipeatusest 400 m kaugusel';
- ctx.font=`800 ${15*dp}px Archivo,sans-serif`;const w1=ctx.measureText(st).width;ctx.font=`500 ${12*dp}px Archivo,sans-serif`;const w2=ctx.measureText(s2).width,bw=Math.max(w1,w2)+28*dp,mob=innerWidth<900,mx=mob?cv.width/2:cv.width*0.62,bx=mx-bw/2,by=mob?vis0+vh-(VOFF<4?150:78)*dp:200*dp;
- ctx.fillStyle='#0E1116e6';ctx.beginPath();ctx.roundRect(bx,by,bw,48*dp,12*dp);ctx.fill();ctx.strokeStyle=c>=6.4?'#E5489A':'#2A313B';ctx.lineWidth=1.2*dp;ctx.stroke();
- ctx.textAlign='center';ctx.fillStyle=c>=6.4?'#E5489A':'#F2EEE6';ctx.font=`800 ${15*dp}px Archivo,sans-serif`;ctx.fillText(st,mx,by+20*dp);ctx.fillStyle='#C9CED6';ctx.font=`500 ${12*dp}px Archivo,sans-serif`;ctx.fillText(s2,mx,by+38*dp);ctx.textAlign='left';
+ const vis0=Math.max(0,2*VOFF),vh=cv.height-vis0;const st=c<0?'Täna: linnaväli kaob, jäävad inimesed':c<2.6?'1 · Peatused tõmbavad inimesi kokku':c<10?'2 · Aegruum: kaugus Virust = sõiduaeg':'Tagasi koju';
+ const s2=c>=3.2&&c<10?`täna ${k0(MFX.v0)} → uue lahendusega ${k0(MFX.v1)} tallinlast`:'1 täpp = 300 inimest · roosa: metroost ≤ 1 km, trammist ≤ 400 m';
+ ctx.font=`800 ${15*dp}px Archivo,sans-serif`;const w1=ctx.measureText(st).width;ctx.font=`500 ${12*dp}px Archivo,sans-serif`;const w2=ctx.measureText(s2).width,bw=Math.max(w1,w2)+28*dp,mob=innerWidth<900,mx=mob?cv.width/2:cv.width*0.62,bx=mx-bw/2,by=mob?vis0+vh-(VOFF<4?150:92)*dp:200*dp;
+ ctx.fillStyle='#0E1116e6';ctx.beginPath();ctx.roundRect(bx,by,bw,48*dp,12*dp);ctx.fill();ctx.strokeStyle=c>=3.2&&c<10?'#E5489A':'#2A313B';ctx.lineWidth=1.2*dp;ctx.stroke();
+ ctx.textAlign='center';ctx.fillStyle=c>=3.2&&c<10?'#E5489A':'#F2EEE6';ctx.font=`800 ${15*dp}px Archivo,sans-serif`;ctx.fillText(st,mx,by+20*dp);ctx.fillStyle='#C9CED6';ctx.font=`500 ${12*dp}px Archivo,sans-serif`;ctx.fillText(s2,mx,by+38*dp);ctx.textAlign='left';
  ctx.restore()}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.mfb');if(!b)return;if(MFX&&!MFX.end)mfStop();else mfStart()});
 cv.addEventListener('pointerdown',()=>{if(MFX&&!MFX.end&&performance.now()-MFX.t0>600)mfStop()});
