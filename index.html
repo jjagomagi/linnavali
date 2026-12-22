@@ -675,13 +675,15 @@ function setIntro(on){const wasI=INTRO;INTRO=on;if(on&&!BON){BON=true;$('bmap').
 $('introdraw').onclick=()=>{setIntro(false);$('fabadd').click()};
 $('introsol').onclick=()=>{const c=[...$('scn').querySelectorAll('button')].find(b=>b.dataset.p==='+Arh_Jaan Jagomägi');if(c)c.click()};
 
-const FOTO={kerg:['foto_kerg.jpg','Kergmetroo päriselus: juhita rong Brescias, Itaalias','Moliva, CC BY-SA 4.0'],
+const FOTOV={kerg:[['foto_kerg_post.jpg','Kergmetroo postidel: juhita metroo Kopenhaagenis, Ørestad','Mojito, CC BY-SA 4.0'],['foto_kerg_maaall.jpg','Kergmetroo maa all: Frederiksbergi jaam Kopenhaagenis','Andrijko Z., CC BY-SA 4.0'],['foto_kerg_maapind.jpg','Kergmetroo maapinnal, kanalis: Kopenhaagen, Amager','Leif Jørgensen, CC BY-SA 4.0']]};let FVI=0;
+setInterval(()=>{if(document.hidden)return;const fs=document.querySelectorAll('.foto.fv');if(!fs.length)return;FVI++;fs.forEach(f=>{const V=FOTOV[f.dataset.m];if(!V)return;const k=FVI%V.length;f.querySelectorAll('img').forEach((im,j)=>im.classList.toggle('on',j===k));f.querySelectorAll('.fvd b').forEach((d,j)=>d.classList.toggle('on',j===k));const cp=f.querySelector('.fvc');if(cp)cp.innerHTML=V[k][1]+'<small>Foto: '+V[k][2]+' · Wikimedia Commons</small>'})},3600);
+const FOTO={kerg:['foto_kerg_post.jpg','Kergmetroo postidel','Mojito, CC BY-SA 4.0'],
  metroo:['foto_metroo.jpg','Metroo päriselus: Helsingi metroo M300, Kulosaari','Juho Nyman, CC BY-SA 4.0'],
  kiirtramm:['foto_kiirtramm.jpg','Kiirtramm päriselus: Bergeni Bybanen oma rajal','Ingolf, CC BY-SA 2.0'],
  tramm:['foto_tramm.jpg','Tramm: Tallinna CAF Urbos','Guillaume.G, CC BY-SA 4.0'],
  rong:['foto_rong.jpg','Linnarong: Elroni Stadler FLIRT Balti jaamas','Dmitry G, avalik omand']};
 function fotoHTML(){if(!computed||!lines.length)return'';const ms=[...new Set(lines.map(L=>L.mode))].filter(m=>FOTO[m]);if(!ms.length)return'';
- return '<div class="fotos" style="--n:'+Math.min(ms.length,3)+'">'+ms.slice(0,3).map(m=>{const[f,c,a]=FOTO[m];return `<figure class="foto" style="--mc:${MODES[m].c}"><img src="${f}" alt="${c}" loading="lazy"><figcaption><i class="fsw"></i>${c}<small>Foto: ${a} · Wikimedia Commons</small></figcaption></figure>`}).join('')+'</div>'}
+ return '<div class="fotos" style="--n:'+Math.min(ms.length,3)+'">'+ms.slice(0,3).map(m=>{const V=FOTOV[m];if(V){const k=FVI%V.length;return `<figure class="foto fv" data-m="${m}" style="--mc:${MODES[m].c}"><div class="fvi">${V.map((v,j)=>`<img src="${v[0]}" alt="${v[1]}" class="${j===k?'on':''}">`).join('')}<div class="fvd">${V.map((v,j)=>`<b class="${j===k?'on':''}"></b>`).join('')}</div></div><figcaption><i class="fsw"></i><span class="fvc">${V[k][1]}<small>Foto: ${V[k][2]} · Wikimedia Commons</small></span></figcaption></figure>`}const[f,c,a]=FOTO[m];return `<figure class="foto" style="--mc:${MODES[m].c}"><img src="${f}" alt="${c}" loading="lazy"><figcaption><i class="fsw"></i>${c}<small>Foto: ${a} · Wikimedia Commons</small></figcaption></figure>`}).join('')+'</div>'}
 
 const RB={name:'Rail Baltica',mode:'rong',v:250,hw:30,col:'#F2EEE6',rb:1,st:[[545068,6587535],[546614,6581361],[543254,6577464],[539502,6570372],[541688,6565472]],path:[[545068,6587535],[546221,6587539],[546789,6587457],[550617,6586927],[551091,6586732],[551465,6586392],[551511,6586337],[551645,6586105],[551746,6585805],[551874,6584760],[551846,6584247],[551717,6583755],[551524,6583318],[551239,6582902],[551200,6582868],[550644,6582370],[550017,6582050],[548029,6581445],[547524,6581372],[546614,6581361],[546608,6581361],[545979,6581242],[545282,6580977],[544656,6580568],[544060,6579949],[543825,6579601],[543608,6579164],[543395,6578448],[543254,6577464],[543194,6577042],[543018,6576539],[542772,6576079],[542284,6575450],[540777,6574119],[540232,6573478],[539795,6572694],[539520,6571789],[539438,6570908],[539502,6570372],[539550,6569973],[539727,6569384],[540207,6568220],[541219,6566481],[541688,6565472]],ch:[0,19,28,38,43]};// trass: OpenStreetMap (ODbL)
 $('rbb').onclick=()=>{if(INTRO)setIntro(false);const on=!lines.some(L=>L.rb);if(on)lines.push({...RB,st:RB.st.map(p=>p.slice()),path:RB.path.map(p=>p.slice()),ch:RB.ch.slice()});else lines=lines.filter(L=>!L.rb);$('rbb').setAttribute('aria-pressed',on);listLines();anim++;gShow=F0.slice();kv=today;if(lines.length)recompute(null,1);else draw()};
@@ -1014,5 +1016,13 @@ body.desk #toolsec .mbr{width:100%}
  .qt button[aria-pressed=true]{border-color:var(--or);background:#E5489A33;color:#fff}
  body.isintro .qt,.app.drawing .qt{display:none!important}
 }
+
+.foto.fv .fvi{position:relative;aspect-ratio:16/10;overflow:hidden}
+.foto.fv .fvi img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .9s;aspect-ratio:auto}
+.foto.fv .fvi img.on{opacity:1}
+.foto.fv .fvd{position:absolute;left:8px;bottom:8px;display:flex;gap:5px}
+.foto.fv .fvd b{width:7px;height:7px;border-radius:50%;background:#ffffff66}
+.foto.fv .fvd b.on{background:#fff}
+.fotos[style*="--n:1"] .foto.fv .fvi{aspect-ratio:21/9}
 </style>
 </body></html>
