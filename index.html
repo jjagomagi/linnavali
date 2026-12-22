@@ -832,10 +832,10 @@ if(innerWidth>900){const app=document.querySelector('.app'),aside=$('aside');
 // telefoni kiirlülitid kaardi all: väli, lennujaam ja sadam, Rail Baltica, tunnel, bussid
 function qtRender(){const q=$('qt');if(!q)return;const on=id=>$(id)&&$(id).getAttribute('aria-pressed')==='true';const tk=TUN?Object.keys(TUNS).find(k=>TUNS[k]===TUN):'';
  const tl={'':'Tunnel: ei',kesk:'Tunnel: Kesklinn',ylem:'Tunnel: Ülemiste',arh:'Tunnel: +Arh'}[tk||''];
- const fl=vm==='rahv'?(HFILL?'Inimesed hoonetel':'Inimesed: ruudud'):(HFILL?'Potentsiaal hoonetel':'Potentsiaal: ruudud');const it=[['hf',fl,HFILL||vm==='rahv','▦'],['gate','Lennujaam + sadam',on('gateb'),'✈'],['rb','Rail Baltica',on('rbb'),'═'],['tun',tl,!!TUN,'⇅'],['bus','Bussid',on('bmap'),'●']];
+ const fl=vm==='rahv'?(HFILL?'Inimesed hoonetel':'Inimesed: ruudud'):(HFILL?'Potentsiaal hoonetel':'Potentsiaal: ruudud');const it=[['vpot','Potentsiaal',vm!=='rahv','◉'],['vrahv','Inimesed',vm==='rahv','●'],['hf','Hoonetel',HFILL,'▦'],['gate','Lennujaam + sadam',on('gateb'),'✈'],['rb','Rail Baltica',on('rbb'),'═'],['tun',tl,!!TUN,'⇅'],['bus','Bussid',on('bmap'),'●']];
  q.innerHTML=it.map(([k,l,a,ic])=>`<button data-q="${k}" aria-pressed="${a}"><i>${ic}</i>${l}</button>`).join('')}
 $('qt').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.q;
- if(k==='hf'){const vb=m=>{const b=[...$('vms').children].find(x=>x.dataset.m===m);if(b)b.click()};if(vm!=='rahv'&&!HFILL)$('hfb').click();else if(vm!=='rahv'&&HFILL){vb('rahv')}else{if(HFILL)$('hfb').click();vb('pot')}}else if(k==='gate')$('gateb').click();else if(k==='rb')$('rbb').click();else if(k==='bus')$('bmap').click();
+ const vb=m=>{const b=[...$('vms').children].find(x=>x.dataset.m===m);if(b)b.click()};if(k==='hf')$('hfb').click();else if(k==='vpot')vb('pot');else if(k==='vrahv')vb('rahv');else if(k==='gate')$('gateb').click();else if(k==='rb')$('rbb').click();else if(k==='bus')$('bmap').click();
  else if(k==='tun'){const order=['','kesk','arh','ylem'],cur=TUN?Object.keys(TUNS).find(x=>TUNS[x]===TUN):'',nx=order[(order.indexOf(cur)+1)%order.length];setTun(nx||null)}
  setTimeout(qtRender,30)};
 ['hfb','gateb','rbb','bmap'].forEach(id=>$(id)&&$(id).addEventListener('click',()=>setTimeout(qtRender,30)));$('tunr').addEventListener('click',()=>setTimeout(qtRender,30));qtRender();
@@ -851,7 +851,7 @@ function drawStNames(){if(!lines.length&&!cur.length)return;const dp=devicePixel
  const put=(p,nm)=>{if(!nm)return;const[a,b]=W2S(p[0],p[1]);if(a<0||b<0||a>cv.width||b>cv.height)return;const w=ctx.measureText(nm).width,x=a+9*dp,y=b-7*dp,bx=[x-2*dp,y-11*dp,x+w+2*dp,y+3*dp];if(boxes.some(q=>!(bx[2]<q[0]||bx[0]>q[2]||bx[3]<q[1]||bx[1]>q[3])))return;boxes.push(bx);ctx.strokeStyle='rgba(14,17,22,.92)';ctx.lineWidth=3.5*dp;ctx.strokeText(nm,x,y);ctx.fillStyle='#F2EEE6';ctx.fillText(nm,x,y)};
  lines.forEach(L=>{const own=!L.names;if(!own&&z<1.6)return;L.st.forEach((p,i)=>put(p,(L.names&&L.names[i])||autoName(p)))});
  cur.forEach(p=>put(p,autoName(p)));ctx.restore()}
-function kLeg(){const r=devicePixelRatio,w=150*r,hh=8*r,x=10*r,y=Math.max(0,2*VOFF)+(innerWidth<900?8:14)*r;ctx.save();ctx.font=`${10*r}px system-ui,sans-serif`;const tw=ctx.measureText('Inimesi hoones päevas').width;ctx.fillStyle='rgba(11,15,20,.82)';ctx.beginPath();ctx.roundRect(x-6*r,y-5*r,Math.max(w,tw)+12*r,42*r,8*r);ctx.fill();ctx.fillStyle='#C9CED6';ctx.textBaseline='top';ctx.fillText('Inimesi hoones päevas',x,y);
+function kLeg(){const r=devicePixelRatio,w=150*r,hh=8*r,x=10*r,y=(innerWidth<900&&document.body.classList.contains('isintro'))?150*r:Math.max(0,2*VOFF)+(innerWidth<900?8:14)*r;ctx.save();ctx.font=`${10*r}px system-ui,sans-serif`;const tw=ctx.measureText('Inimesi hoones päevas').width;ctx.fillStyle='rgba(11,15,20,.82)';ctx.beginPath();ctx.roundRect(x-6*r,y-5*r,Math.max(w,tw)+12*r,42*r,8*r);ctx.fill();ctx.fillStyle='#C9CED6';ctx.textBaseline='top';ctx.fillText('Inimesi hoones päevas',x,y);
  const gr=ctx.createLinearGradient(x,0,x+w,0);for(let k=0;k<=10;k++){const[rr,gg,bb]=turbo(k/10);gr.addColorStop(k/10,`rgb(${rr},${gg},${bb})`)}ctx.fillStyle=gr;ctx.fillRect(x,y+14*r,w,hh);ctx.fillStyle='#8B93A0';ctx.font=`${9*r}px system-ui,sans-serif`;
  [[0,'0'],[(50/2500)**0.4,'50'],[(500/2500)**0.4,'500'],[1,'2500+']].forEach(([t,s])=>{ctx.textAlign=t>=1?'right':t<=0?'left':'center';ctx.fillText(s,x+t*w,y+24*r)});ctx.restore()}
 $('jbtn').onclick=$('fabj').onclick=()=>{JOUR?jourEnd():jourStart()};$('jstop').onclick=jourEnd;
@@ -1068,7 +1068,7 @@ body.desk #toolsec .mbr{width:100%}
  .qt button i{font-style:normal;font-size:12px;opacity:.8}
  .qt button[aria-pressed=true]{border-color:var(--or);background:#E5489A33;color:#fff}
  .app.drawing .qt{display:none!important}
- body.isintro .qt{top:auto;bottom:calc(150px + env(safe-area-inset-bottom));z-index:7}
+ body.isintro .qt{top:auto;bottom:calc(150px + env(safe-area-inset-bottom));z-index:7;flex-wrap:wrap;justify-content:center;overflow:visible}
 }
 
 .foto.fv .fvi{position:relative;aspect-ratio:16/10;overflow:hidden}
