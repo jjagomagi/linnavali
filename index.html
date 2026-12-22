@@ -662,7 +662,19 @@ function jpick(){const S=stopList(),q=s=>s.replace(/"/g,'&quot;');return `<div c
 $('jourin').addEventListener('change',e=>{const t=e.target;if(t.id!=='jpa'&&t.id!=='jpb')return;const s=stopList().find(q=>q.v===t.value);if(!s)return;
  if(t.id==='jpa'){JA=[s.x,s.y];JAN=s.v}else{JB=[s.x,s.y];JBN=s.v}JOUR=JA&&JB?3:JA?2:1;if(JA&&JB){FITALL=false;const vh=cv.height-2*VOFF,dx=Math.abs(JA[0]-JB[0])+1500,dy=Math.abs(JA[1]-JB[1])+1500;view.cx=(JA[0]+JB[0])/2;view.cy=(JA[1]+JB[1])/2;view.s=Math.min(cv.width*0.8/dx,vh*0.6/dy,0.4*devicePixelRatio);view.z=view.s/baseS()}jourUI();draw()});
 function directLeg(){if(!computed||!JA||!JB)return null;let best=null;lines.forEach(L=>{const ia=L.st.findIndex(p=>Math.hypot(p[0]-JA[0],p[1]-JA[1])<5),ib=L.st.findIndex(p=>Math.hypot(p[0]-JB[0],p[1]-JB[1])<5);if(ia<0||ib<0||ia===ib)return;const d=chain(L),m=MODES[L.mode],ride=Math.abs(d[ia]-d[ib])/((L.v||m.v)*1000/60),wait=(L.hw||m.hw)/2,tot=ride+wait;if(!best||tot<best.tot)best={L,ride,wait,tot,ns:Math.abs(ib-ia),ia,ib}});return best}
-let JRES=null;function jPoly(DL){const L=DL.L,lo=Math.min(DL.ia,DL.ib),hi=Math.max(DL.ia,DL.ib);let p=[L.st[lo]];for(let i=lo+1;i<=hi;i++)p.push(...segPts(L,i,L.st).slice(1));if(DL.ia>DL.ib)p.reverse();return p}
+let JRES=null;
+function bestItin(){if(!computed||!JA||!JB||!lines.length)return null;const a=blk(JA[0],JA[1]),b=blk(JB[0],JB[1]);
+ const wk=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1])*1.3/83;
+ const LS=lines.map(L=>{const m=MODES[L.mode],d=chain(L),vm=(L.v||m.v)*1000/60;return{L,d,vm,w:(L.hw||m.hw)/2+(L.ext?0:(m.pen??PEN)),bs:L.st.map(p=>blk(p[0],p[1]))}});
+ const acc=(Q,s)=>Math.min(T0[a*n+Q.bs[s]],wk(JA,Q.L.st[s])),egr=(Q,t)=>Math.min(T0[Q.bs[t]*n+b],wk(Q.L.st[t],JB)),rd=(Q,s,t)=>Math.abs(Q.d[s]-Q.d[t])/Q.vm;
+ // esimene liin: parim saabumine igasse peatusesse
+ const arr=LS.map(Q=>Q.L.st.map((_,t)=>{let bt=null;for(let s=0;s<Q.L.st.length;s++){if(s===t)continue;const v=acc(Q,s)+Q.w+rd(Q,s,t);if(!bt||v<bt.v)bt={v,s}}return bt}));
+ let best=null;const tryB=(tot,legs)=>{if(!best||tot<best.tot)best={tot,legs}};
+ LS.forEach((Q,qi)=>Q.L.st.forEach((_,t)=>{const r=arr[qi][t];if(!r)return;const e=egr(Q,t);tryB(r.v+e,[{k:'acc',to:[Q,r.s],min:acc(Q,r.s)},{k:'ride',Q,s:r.s,t,wait:Q.w,ride:rd(Q,r.s,t)},{k:'egr',min:e}])}));
+ // ümberistumine teisele uuele liinile (jalgsi või tänase ühistranspordiga kuni 15 min)
+ LS.forEach((Q1,i1)=>Q1.L.st.forEach((p1,t1)=>{const r=arr[i1][t1];if(!r)return;LS.forEach((Q2,i2)=>{if(i2===i1)return;Q2.L.st.forEach((p2,s2)=>{const x=Math.min(wk(p1,p2),T0[Q1.bs[t1]*n+Q2.bs[s2]]);if(x>15)return;const base=r.v+x+Q2.w;if(best&&base>=best.tot)return;
+   for(let t2=0;t2<Q2.L.st.length;t2++){if(t2===s2)continue;const e=egr(Q2,t2),tot=base+rd(Q2,s2,t2)+e;if(!best||tot<best.tot)best={tot,legs:[{k:'acc',to:[Q1,r.s],min:acc(Q1,r.s)},{k:'ride',Q:Q1,s:r.s,t:t1,wait:Q1.w,ride:rd(Q1,r.s,t1)},{k:'xfer',min:x},{k:'ride',Q:Q2,s:s2,t:t2,wait:Q2.w,ride:rd(Q2,s2,t2)},{k:'egr',min:e}]}}})})}));
+ return best}function jPoly(DL){const L=DL.L,lo=Math.min(DL.ia,DL.ib),hi=Math.max(DL.ia,DL.ib);let p=[L.st[lo]];for(let i=lo+1;i<=hi;i++)p.push(...segPts(L,i,L.st).slice(1));if(DL.ia>DL.ib)p.reverse();return p}
 function jourUI(){const el=$('jour'),inn=$('jourin');el.style.display='block';$('jbtn').classList.add('on');
  if(JOUR===1){inn.innerHTML='<div class="jt">Reisiplaneerija</div>'+jpick()+'<div class="jh">Vali alguspeatus või puuduta kaardil kohta, kust alustad.</div>';return}
  if(JOUR===2){inn.innerHTML='<div class="jt">Reisiplaneerija</div>'+jpick()+'<div class="jh">Nüüd vali sihtpeatus või puuduta sihtkohta.</div>';return}
@@ -671,8 +683,8 @@ function jourUI(){const el=$('jour'),inn=$('jourin');el.style.display='block';$(
  const rows=[['Auto',car,'#C9CED6',ICP.car],['ÜT täna',pt0,'#F2C94C',ICP.bus],...(computed&&lines.length&&pt1<pt0-0.5?[['Uue lahendusega',pt1,'var(--or)',ICP.metro]]:[]),['Jalgratas',bike,'#3FD08A',ICP.bike],...(walk<=60?[['Jalgsi',walk,'#A3A9B4',null]]:[])].filter(x=>x[1]!=null&&isFinite(x[1]));
  const mx=Math.max(...rows.map(x=>Math.min(x[1],120)));const fm=v=>v>=250?'üle 2 h':Math.round(v)+' min';
  const sv=pt0-pt1;
- const DL=directLeg();JRES={t0:performance.now(),rows:rows.map(r=>({nm:r[0],v:r[1],c:r[2]==='var(--or)'?'#E5489A':r[2],nw:r[0]==='Uue lahendusega'})),poly:DL?jPoly(DL):null,dl:DL?DL.tot:null};
- inn.innerHTML='<div class="jt">Reisiplaneerija · tipptund</div>'+jpick()+'<div class="jh">'+fmt(d/1000,1)+' km linnulennult · '+(JAN&&JBN?'peatusest peatusse':'uksest ukseni')+'</div>'+(DL?`<div class="jdl" style="--lc:${DL.L.col||MODES[DL.L.mode].c}"><b>${Math.round(DL.tot)} min</b> otse liiniga <i>${DL.L.name}</i><small>${DL.ns} peatust · sõit ${Math.round(DL.ride)} min + ootamine ${Math.round(DL.wait)} min</small></div>`:'')+rows.map(([nm,v,c,ic])=>`<div class="jr"><span class="ji" style="color:${c}">${ic?`<svg viewBox="0 0 24 24" width="16" height="16"><path d="${ic}" fill="currentColor"/></svg>`:''}</span><span class="jn">${nm}</span><div class="jbar"><div style="width:${Math.max(3,100*Math.min(v,120)/mx)}%;background:${c}"></div></div><b>${fm(v)}</b></div>`).join('')
+ const DL=directLeg(),BI=DL?null:bestItin();JRES={t0:performance.now(),rows:rows.map(r=>({nm:r[0],v:r[1],c:r[2]==='var(--or)'?'#E5489A':r[2],nw:r[0]==='Uue lahendusega'})),poly:DL?jPoly(DL):(BI&&BI.tot<pt0-1?[JA,...BI.legs.filter(x=>x.k==='ride').flatMap(x=>jPoly({L:x.Q.L,ia:x.s,ib:x.t})),JB]:null),dl:DL?DL.tot:null};
+ inn.innerHTML='<div class="jt">Reisiplaneerija · tipptund</div>'+jpick()+'<div class="jh">'+fmt(d/1000,1)+' km linnulennult · '+(JAN&&JBN?'peatusest peatusse':'uksest ukseni')+'</div>'+(BI&&BI.tot<pt0-1?(()=>{const nm=(Q,i)=>(Q.L.names&&Q.L.names[i])||autoName(Q.L.st[i]);const rides=BI.legs.filter(x=>x.k==='ride'),c=rides[0].Q.L.col||MODES[rides[0].Q.L.mode].c;let k=0;const li=BI.legs.filter(x=>x.k==='ride'||x.min>=0.5).map(x=>{k++;if(x.k==='acc')return `${k}) kuni peatuseni ${nm(...x.to)}: ${Math.round(x.min)} min tänase ühistranspordiga või jalgsi`;if(x.k==='ride')return `${k}) <b style="font-size:12px;color:${x.Q.L.col||MODES[x.Q.L.mode].c}">${x.Q.L.name}</b>: ${nm(x.Q,x.s)} → ${nm(x.Q,x.t)}, ootamine ${Math.round(x.wait)} min + sõit ${Math.round(x.ride)} min`;if(x.k==='xfer')return `${k}) ümberistumine: ${Math.round(x.min)} min`;return `${k}) edasi sihtkohta ${Math.round(x.min)} min`});return `<div class="jdl" style="--lc:${c}"><b>${Math.round(BI.tot)} min</b> ${rides.length>1?'ümberistumisega':'uue liiniga'} <i>${rides.map(x=>x.Q.L.name).join(' + ')}</i><small>${li.join('<br>')}</small></div>`})():'')+(DL?`<div class="jdl" style="--lc:${DL.L.col||MODES[DL.L.mode].c}"><b>${Math.round(DL.tot)} min</b> otse liiniga <i>${DL.L.name}</i><small>${DL.ns} peatust · sõit ${Math.round(DL.ride)} min + ootamine ${Math.round(DL.wait)} min</small></div>`:'')+rows.map(([nm,v,c,ic])=>`<div class="jr"><span class="ji" style="color:${c}">${ic?`<svg viewBox="0 0 24 24" width="16" height="16"><path d="${ic}" fill="currentColor"/></svg>`:''}</span><span class="jn">${nm}</span><div class="jbar"><div style="width:${Math.max(3,100*Math.min(v,120)/mx)}%;background:${c}"></div></div><b>${fm(v)}</b></div>`).join('')
   +(sv>=1?`<div class="jsum">Uus lahendus säästab sellel teekonnal <b>${Math.round(sv)} min</b> ühe sõidu pealt.</div>`:computed&&lines.length?'<div class="jsum">Sellel teekonnal uus lahendus aega ei säästa.</div>':'<div class="jsum">Vali lahendus, et näha, kui palju see sellel teekonnal säästaks.</div>')
   +'<div class="jh" style="margin-top:6px">Vali uued peatused või puuduta kaarti uuesti.</div>'}
 function jAlong(poly,f){let L=0;const c=[0];for(let i=1;i<poly.length;i++){L+=Math.hypot(poly[i][0]-poly[i-1][0],poly[i][1]-poly[i-1][1]);c.push(L)}const t=f*L;let i=1;while(i<c.length-1&&c[i]<t)i++;const g=(t-c[i-1])/((c[i]-c[i-1])||1),a=poly[i-1],b=poly[i];return[a[0]+(b[0]-a[0])*g,a[1]+(b[1]-a[1])*g]}
@@ -782,7 +794,7 @@ function drawMF(){if(!MFX)return;const now=performance.now(),dp=devicePixelRatio
  ctx.restore()}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.mfb');if(!b)return;if(MFX&&!MFX.end)mfStop();else mfStart()});
 cv.addEventListener('pointerdown',()=>{if(MFX&&!MFX.end&&performance.now()-MFX.t0>600)mfStop()});
-if(innerWidth<900){let vr=0;const upd=()=>{vr=0;if(document.body.classList.contains('isintro')){if(VOFF){VOFF=0;draw()}return}const r=cv.getBoundingClientRect(),v=Math.round(Math.max(0,-r.top)/2*devicePixelRatio);if(Math.abs(v-VOFF)>1){VOFF=v;draw()}};addEventListener('scroll',()=>{if(!vr)vr=requestAnimationFrame(upd)},{passive:true})}
+if(innerWidth<900){let vr=0;const upd=()=>{vr=0;if(document.body.classList.contains('isintro')){if(VOFF){VOFF=0;draw()}return}const r=cv.getBoundingClientRect(),v=Math.round(Math.max(0,-r.top)/2*devicePixelRatio);document.body.classList.toggle('scr',v>16);if(Math.abs(v-VOFF)>1){VOFF=v;draw()}};addEventListener('scroll',()=>{if(!vr)vr=requestAnimationFrame(upd)},{passive:true})}
 
 // linnavälja koguvõimsus: tänane = 100, iga muutus (liin, RB, tunnel, väravad) on kohe näha
 let PWB=null;
@@ -1066,5 +1078,7 @@ body.desk #toolsec .mbr{width:100%}
 .jdl{border-left:4px solid var(--lc);background:#151A21;border-radius:8px;padding:8px 10px;margin:6px 0 8px;font-size:13px}
 .jdl b{font-size:18px;color:var(--or);margin-right:4px}.jdl i{font-style:normal;font-weight:700}
 .jdl small{display:block;color:var(--mu);font-size:11.5px;margin-top:2px}
+
+@media(max-width:900px){body.scr .fab,body.scr .qt,body.scr .gobtn,body.scr #go{opacity:0!important;pointer-events:none!important;transition:opacity .2s}}
 </style>
 </body></html>
