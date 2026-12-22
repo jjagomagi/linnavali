@@ -247,7 +247,8 @@ function linePat(L,rev,li){const m=MODES[L.mode];const s2=L.st.map((p,i)=>hp(li,
  const k=d.length,Ltot=d[k-1],dw=L.mode==='kerg'?15:m.v>30?20:25,tot=Ltot/((L.v||m.v)/3.6),vc=Ltot/Math.max(tot-dw*(k-2),tot*0.5);const ta=[0],td=[0];
  for(let i=1;i<k;i++){ta.push(td[i-1]+(d[i]-d[i-1])/vc);td.push(ta[i]+(i<k-1?dw:0))}{const o=mkPat(pts,d,ta,td,L.hw||m.hw,L.col||m.c,4.2,'new');o.nc=(L.mode==='tramm'||L.mode==='kiirtramm')?2:(L.mode==='buss'?1:4);return o}}
 const KC={rail:['#8FA8FF',3.2],tram:['#3FBF8F',2.6],bus:['#FFD54F',2.2]};
-function buildVeh(){const V=[];for(const o of D.veh||[]){if(o.k==='bus'&&!BON)continue;STARTS=o.s;const p=mkPat(o.p,o.c,o.ta,o.td,o.hw,KC[o.k][0],KC[o.k][1],o.k);STARTS=null;if(p)V.push(p)}
+function railRepl(){const NL=computed&&lines.find(L=>/^Nõmme linnarong/.test(L.name));if(!NL)return null;const a=NL.st[3],b=NL.st[6];return o=>o.k==='rail'&&o.p.some(q=>Math.hypot(q[0]-a[0],q[1]-a[1])<250)&&o.p.some(q=>Math.hypot(q[0]-b[0],q[1]-b[1])<250)}
+function buildVeh(){const V=[],RR=railRepl();for(const o of D.veh||[]){if(o.k==='bus'&&!BON)continue;if(RR&&RR(o))continue;STARTS=o.s;const p=mkPat(o.p,o.c,o.ta,o.td,o.hw,KC[o.k][0],KC[o.k][1],o.k);STARTS=null;if(p)V.push(p)}
  if(computed){HUB=makeHubs([...lines]);lines.forEach((L,li)=>{for(const rv of[0,1]){const p=linePat(L,rv,li);if(p)V.push(p)}})}VEH=V}
 function posAt(o,s){let lo=0,hi=o.c.length-1;if(s<=0)return o.pts[0];if(s>=o.c[hi])return o.pts[hi];while(hi-lo>1){const m=(lo+hi)>>1;if(o.c[m]<=s)lo=m;else hi=m}
  const f=(s-o.c[lo])/((o.c[hi]-o.c[lo])||1),a=o.pts[lo],b=o.pts[hi];return[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]}
