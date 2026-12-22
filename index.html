@@ -46,7 +46,7 @@ body.desk #topbar .cityc{margin:0;flex:none}
 #startov .sh{font-size:13px;color:#8B93A0;margin:14px 0 6px;font-weight:700}#startov .sg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(140px,40vw),1fr));gap:8px}
 #startov .sg button{min-height:48px;font:inherit;font-size:16px;color:#F2EEE6;background:#161C24;border:1px solid #3A414C;border-radius:12px;padding:8px 12px;text-align:left;cursor:pointer}#startov .sg button.on{border-color:#E5489A;background:#E5489A22}
 #startov .sg small{display:block;color:#8B93A0;font-size:13px}#startov .sgo{margin-top:18px;width:100%;min-height:52px;font:inherit;font-size:18px;font-weight:800;color:#fff;background:#E5489A;border:0;border-radius:14px;cursor:pointer}
-</style></head><body>
+#homeb{position:fixed;top:max(10px,env(safe-area-inset-top));left:10px;z-index:30;display:flex;align-items:center;gap:6px;padding:6px 10px 6px 7px;border-radius:999px;background:rgba(14,17,22,.88);border:1px solid #3A414C;color:var(--or);cursor:pointer}#homeb svg{width:22px;height:22px}#homeb span{font-family:var(--disp);font-stretch:125%;font-weight:800;font-size:11px;letter-spacing:.14em}body.isintro #homeb{display:none}@media(min-width:900px){#homeb{display:none}}.brand{cursor:pointer}</style></head><body>
 <style>
 .app{display:grid;grid-template-columns:minmax(0,1fr) 380px;height:100vh}
 
@@ -1050,6 +1050,9 @@ cv.addEventListener('click',e=>{if(!eeOn()||DRAWING)return;const r=cv.getBoundin
 $('jbtn').onclick=$('fabj').onclick=()=>{JOUR?jourEnd():jourStart()};$('jstop').onclick=jourEnd;
 
 }
+
+function goHome(){try{if(DRAWING)setDraw(false);if(RACE)stopRace()}catch(e){}try{const t=[...document.querySelectorAll('#scn button')].find(b=>b.dataset.p==='');if(t)t.click();else{lines=[];listLines()}}catch(e){}PEND=false;try{introUI()}catch(e){}setIntro(true);FITALL=true;fit();scrollTo({top:0,behavior:'smooth'});draw()}
+(()=>{const br=document.querySelector('.brand');if(!br)return;br.addEventListener('click',goHome);const h=document.createElement('div');h.id='homeb';h.innerHTML=br.innerHTML;h.title='Avalehele';h.onclick=goHome;document.body.appendChild(h)})();
 </script><style>
 @media(max-width:900px){.app{grid-template-columns:1fr;height:auto}#map{height:62vh;height:62svh}#wrap{overflow:visible}
  .hint{left:10px;right:10px;top:8px}.hint h1{font-size:19px}.hint>div{font-size:12px}.hint p,.foot{display:none}
