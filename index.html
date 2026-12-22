@@ -606,7 +606,9 @@ const dC=v.cT-t.cT,dH=v.haT-t.haT,dV=v.vir-t.vir;
   <div class="ggt"><div class="bigd" style="font-size:30px">${swing>=0?'':'−'}${fmt(Math.abs(swing),1)} %</div><div class="sub">${CYC.dem.gp} autosõitudest kolib ühistransporti</div><div class="sub2">ÜT osa (auto vs ÜT) ${fmt(100*t.ms,0)} % → <b>${fmt(100*v.ms,0)} %</b></div></div></div>`;
  const hy=v.hy||0,wy=hy/1650,perP=(v.bm||0)*2*220/60,eur=v.ann||0;
  const card=(big,lab,sub)=>`<div class="kc"><div class="kb">${big}</div><div class="kl">${lab}</div>${sub?`<div class="ks">${sub}</div>`:''}</div>`;
- const kasu=`<div class="pt">Ühiskondlik kasu aastas</div><div class="kgrid">`
+ const cap=v.cap||0,om=v.om||0,net=eur-om,pb=net>0?cap/net:Infinity,ok=(v.bcr||0)>=1,
+ verdict=cap>0?`<div class="kc" style="grid-column:1/-1;border:1px solid ${ok?'#4CC9F0':'#E5489A'}"><div class="kb">${k0(Math.round(cap))} mln €</div><div class="kl">ehitusmaksumus${om?` · ülalpidamine ${fmt(om,0)} mln € aastas`:''}</div><div class="ks" style="font-size:14px;color:#fff;margin-top:6px"><b>${ok?'Tasub ära':'Ei tasu ära'}</b> · ${ok?`kasu ületab kulu 30 aastaga ${fmt(v.bcr,1)} korda`:`30 aastaga katab kasu ${fmt(100*(v.bcr||0),0)} % kulust`}${isFinite(pb)?` · tasuvusaeg u ${fmt(pb,0)} aastat`:''}</div></div>`:'';
+ const kasu=`<div class="pt">Ühiskondlik kasu aastas</div><div class="kgrid">`+verdict
   +card(fmt(hy/1e6,1)+' mln','tundi tagasi inimeste ellu',`= ${k0(Math.round(wy))} inimese täistööaasta`)
   +card(k0(Math.round(v.bn||0)),CYC.dem.p+' saab kesklinna vähemalt 5 min kiiremini',`keskmiselt ${fmt(v.bm||0,0)} min ühe sõidu pealt`)
   +card(fmt(perP,0)+' h','võidab igaüks neist aastas',`${fmt(perP/8,0)} tööpäeva puhkust juurde`)
