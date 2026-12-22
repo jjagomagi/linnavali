@@ -362,7 +362,7 @@ function drawScene(){if(READY)save();
  if(TUN){const P=TUN.pts||[[TUN.x,TUN.y]],dp=devicePixelRatio,[a,b]=W2S(P[0][0],P[0][1]),[c,d]=W2S(TUN.x+2500,6600000);ctx.setLineDash([10*dp,6*dp]);ctx.strokeStyle='#B39DFF';ctx.lineWidth=4*dp;ctx.beginPath();
   if(P.length>1){const[e,f]=W2S(P[1][0],P[1][1]);ctx.moveTo(e,f);ctx.lineTo(a,b)}else ctx.moveTo(a,b);ctx.bezierCurveTo(a,b-(b-d)*0.4,c,d+(b-d)*0.3,c,d);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#B39DFF';ctx.font=`800 ${13*dp}px Archivo,sans-serif`;ctx.fillText('Talsinki tunnel → Helsingi kesklinn 15 min',c+8*dp,d+16*dp);
   for(const p of P){const[x,y]=W2S(p[0],p[1]);ctx.beginPath();ctx.arc(x,y,8*dp,0,7);ctx.fillStyle='#B39DFF';ctx.fill();ctx.lineWidth=2*dp;ctx.strokeStyle='#0E1116';ctx.stroke()}}
- ctx.setLineDash([4,4]);ctx.strokeStyle='#E5489A55';ctx.lineWidth=1*devicePixelRatio;poly(D.center,1);ctx.stroke();ctx.setLineDash([]);drawLO();
+ ctx.setLineDash([4,4]);ctx.strokeStyle='#E5489A55';ctx.lineWidth=1*devicePixelRatio;poly(D.center,1);ctx.stroke();ctx.setLineDash([]);drawLO();drawPWR();
 if(false){const F=feederNet();ctx.lineCap='round';for(const pass of[0,1]){ctx.strokeStyle=pass?'rgba(255,213,79,.75)':'rgba(14,17,22,.7)';ctx.lineWidth=(pass?1.6:3.6)*devicePixelRatio;poly(F,0);ctx.stroke()}}
  ctx.globalAlpha=computed?1:0.45;lines.forEach((L,i)=>drawLine(L,0,i));ctx.globalAlpha=1;if(cur.length)drawLine({mode,st:cur,vt:vtype},1,lines.length);ctx.globalAlpha=computed?1:0.6;drawHubs();ctx.globalAlpha=1;
 }
@@ -671,7 +671,7 @@ function drawJour(){if(!JOUR)return;const dp=devicePixelRatio;const mk=(p,lab,co
 $('asdraw').onclick=()=>{$('fabadd').click();window.scrollTo({top:0,behavior:'smooth'})};
 $('asmore').onclick=()=>{const o=$('aside').classList.toggle('open');$('asmore').textContent=o?'Peida ▴':'Kaardi vaade ja legend ▾'};
 
-function setIntro(on){INTRO=on;if(on&&!BON){BON=true;$('bmap').setAttribute('aria-pressed',true);buildVeh();vlegend()}document.body.classList.toggle('isintro',on);$('intro').style.display=on?'flex':'none';pendingUI();draw()}
+function setIntro(on){const wasI=INTRO;INTRO=on;if(on&&!BON){BON=true;$('bmap').setAttribute('aria-pressed',true);buildVeh();vlegend()}document.body.classList.toggle('isintro',on);$('intro').style.display=on?'flex':'none';pendingUI();draw();if(wasI&&!on&&document.body.classList.contains('desk'))setTimeout(()=>{try{fit()}catch(e){}const c=document.querySelector('#lor [data-lo=""]');if(c)c.click()},60)}
 $('introdraw').onclick=()=>{setIntro(false);$('fabadd').click()};
 $('introsol').onclick=()=>{const c=[...$('scn').querySelectorAll('button')].find(b=>b.dataset.p==='+Arh_Jaan Jagomägi');if(c)c.click()};
 
@@ -753,13 +753,37 @@ function drawMF(){if(!MFX)return;const now=performance.now(),dp=devicePixelRatio
  // caption
  const vis0=Math.max(0,2*VOFF),vh=cv.height-vis0;const st=c<0?'Täna: linnaväli kaob, jäävad inimesed':c<2.6?'1 · Peatused tõmbavad inimesi kokku':c<10?'2 · Aegruum: kaugus = sõiduaeg':'Tagasi koju';
  const s2=c>=3.2&&c<10?`kuni 30 min Virust: täna ${k0(MFX.v0)} → uus ${k0(MFX.v1)}`:'1 täpp = 300 inimest · roosa: metroost ≤ 1 km, trammist ≤ 400 m';
- ctx.font=`800 ${15*dp}px Archivo,sans-serif`;const w1=ctx.measureText(st).width;ctx.font=`500 ${12*dp}px Archivo,sans-serif`;const w2=ctx.measureText(s2).width,bw=Math.max(w1,w2)+28*dp,mob=innerWidth<900,mx=mob?cv.width/2:cv.width*0.62,bx=mx-bw/2,by=mob?vis0+vh-(VOFF<4?150:92)*dp:200*dp;
+ ctx.font=`800 ${15*dp}px Archivo,sans-serif`;const w1=ctx.measureText(st).width;ctx.font=`500 ${12*dp}px Archivo,sans-serif`;const w2=ctx.measureText(s2).width,bw=Math.max(w1,w2)+28*dp,mob=innerWidth<900,mx=cv.width/2,bx=mx-bw/2,by=mob?vis0+vh-(VOFF<4?150:92)*dp:16*dp;
  ctx.fillStyle='#0E1116e6';ctx.beginPath();ctx.roundRect(bx,by,bw,48*dp,12*dp);ctx.fill();ctx.strokeStyle=c>=3.2&&c<10?'#E5489A':'#2A313B';ctx.lineWidth=1.2*dp;ctx.stroke();
  ctx.textAlign='center';ctx.fillStyle=c>=3.2&&c<10?'#E5489A':'#F2EEE6';ctx.font=`800 ${15*dp}px Archivo,sans-serif`;ctx.fillText(st,mx,by+20*dp);ctx.fillStyle='#C9CED6';ctx.font=`500 ${12*dp}px Archivo,sans-serif`;ctx.fillText(s2,mx,by+38*dp);ctx.textAlign='left';
  ctx.restore()}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.mfb');if(!b)return;if(MFX&&!MFX.end)mfStop();else mfStart()});
 cv.addEventListener('pointerdown',()=>{if(MFX&&!MFX.end&&performance.now()-MFX.t0>600)mfStop()});
 if(innerWidth<900){let vr=0;const upd=()=>{vr=0;if(document.body.classList.contains('isintro')){if(VOFF){VOFF=0;draw()}return}const r=cv.getBoundingClientRect(),v=Math.round(Math.max(0,-r.top)/2*devicePixelRatio);if(Math.abs(v-VOFF)>1){VOFF=v;draw()}};addEventListener('scroll',()=>{if(!vr)vr=requestAnimationFrame(upd)},{passive:true})}
+
+// linnavälja koguvõimsus: tänane = 100, iga muutus (liin, RB, tunnel, väravad) on kohe näha
+let PWB=null;
+function pwSum(F){let s=0;for(let i=0;i<n;i++)if(TL[i]&&P[i])s+=P[i]*F[i];return s}
+function drawPWR(){if(!F0||!P||!READY)return;if(PWB==null)PWB=pwSum(F0);const F=gShow||F0,v=100*pwSum(F)/PWB,d=v-100,dp=devicePixelRatio,mob=innerWidth<900;
+ const lab='LINNAVÄLJA VÕIMSUS',big=fmt(v,0),sub=Math.abs(d)<0.5?'tänane linn = 100':(d>0?'+':'−')+fmt(Math.abs(d),1)+' % tänasest';
+ ctx.save();ctx.font=`700 ${9.5*dp}px Archivo,sans-serif`;const w1=ctx.measureText(lab).width;ctx.font=`800 ${26*dp}px Archivo,sans-serif`;const w2=ctx.measureText(big).width;ctx.font=`600 ${11*dp}px Archivo,sans-serif`;const w3=ctx.measureText(sub).width;
+ const W=Math.max(w1,w2,w3)+24*dp,H=72*dp,x=cv.width-W-(mob?10:14)*dp,y=Math.max(0,2*VOFF)+(mob?(INTRO?12:10):14)*dp,on=d>=0.5;
+ ctx.fillStyle='#0E1116e8';ctx.beginPath();ctx.roundRect(x,y,W,H,12*dp);ctx.fill();ctx.lineWidth=1.4*dp;ctx.strokeStyle=on?'#E5489A':'#2A313B';ctx.stroke();
+ const bw=W-24*dp,f=Math.max(0,Math.min(1,Math.log(Math.max(v,60)/60)/Math.log(10)));ctx.fillStyle='#1D232C';ctx.fillRect(x+12*dp,y+H-10*dp,bw,3*dp);ctx.fillStyle=on?'#E5489A':'#8C96A8';ctx.fillRect(x+12*dp,y+H-10*dp,bw*f,3*dp);ctx.fillStyle='#F2EEE6';ctx.fillRect(x+12*dp+bw*(Math.log(100/60)/Math.log(10))-1*dp,y+H-13*dp,2*dp,9*dp);
+ ctx.fillStyle='#8C96A8';ctx.font=`700 ${9.5*dp}px Archivo,sans-serif`;ctx.fillText(lab,x+12*dp,y+16*dp);
+ ctx.fillStyle=on?'#E5489A':'#F2EEE6';ctx.font=`800 ${26*dp}px Archivo,sans-serif`;ctx.fillText(big,x+12*dp,y+42*dp);
+ ctx.fillStyle=on?'#E5489A':'#C9CED6';ctx.font=`600 ${11*dp}px Archivo,sans-serif`;ctx.fillText(sub,x+12*dp,y+56*dp);ctx.restore()}
+
+// arvutivaade: ülariba, vasakul tulemused, keskel kaart, paremal tööriistad
+if(innerWidth>900){const app=document.querySelector('.app'),aside=$('aside');
+ const top=document.createElement('header');top.id='topbar';top.appendChild(document.querySelector('.hint'));app.prepend(top);
+ const left=document.createElement('section');left.id='leftcol';left.appendChild($('pop'));app.insertBefore(left,$('wrap'));
+ const tip=$('tip');if(tip){tip.classList.add('dtipx');aside.insertBefore(tip,aside.querySelector('#modes'))}
+ const sec=document.createElement('div');sec.id='mbsec';sec.innerHTML='<h2>Kaart ja stsenaariumid</h2>';sec.appendChild($('mb'));const lh=$('lines').previousElementSibling;aside.insertBefore(sec,lh);
+ const k=$('kpi');if(k){k.style.display='none';if(k.previousElementSibling&&k.previousElementSibling.tagName==='H2')k.previousElementSibling.style.display='none'}
+ const tools=document.createElement('div');tools.id='toolsec';tools.className='mb';[$('fsb').parentNode,$('addl').parentNode,$('drawrow')].forEach(r=>tools.appendChild(r));aside.insertBefore(tools,aside.querySelector('h2'));
+ const pr=$('pres');if(pr){pr.style.display='none';if(pr.previousElementSibling&&pr.previousElementSibling.tagName==='H2')pr.previousElementSibling.style.display='none'}
+ document.body.classList.add('desk');setTimeout(()=>{try{fit()}catch(e){}draw()},50)}
 $('jbtn').onclick=$('fabj').onclick=()=>{JOUR?jourEnd():jourStart()};$('jstop').onclick=jourEnd;
 
 }
@@ -938,5 +962,32 @@ body.isintro .fab,body.isintro .hint>p{display:none!important}
 .er b{text-align:right;font-family:'IBM Plex Mono',monospace;font-size:12px}
 .cr{grid-template-columns:118px 1fr 112px!important}.cr.ref span{color:#E5489A;font-weight:700}
 .cpc{font-style:normal;font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--mu);margin-left:6px;font-weight:500}.cpc.top{color:#E5489A}
+
+/* ===== arvutivaade ===== */
+body.desk .app{grid-template-columns:400px minmax(0,1fr) 360px;grid-template-rows:auto minmax(0,1fr);grid-template-areas:"top top top" "left map side";height:100vh}
+body.desk.isintro .app{grid-template-columns:minmax(0,1fr) 360px;grid-template-areas:"top top" "map side"}
+body.desk.isintro #leftcol{display:none}
+body.desk #topbar{grid-area:top;display:flex;align-items:center;padding:10px 18px;border-bottom:1px solid var(--ln);background:var(--bg);min-width:0;z-index:5}
+body.desk #topbar .hint{position:static!important;pointer-events:auto;display:flex;align-items:center;gap:16px;width:100%;min-width:0;left:auto;right:auto;top:auto}
+body.desk #topbar .brand{margin:0;flex:none}
+body.desk #topbar h1{font-size:21px!important;margin:0;white-space:nowrap;flex:none}
+body.desk #topbar .by{margin:0;font-size:12px;white-space:nowrap;flex:none;padding-right:8px;border-right:1px solid var(--ln)}
+body.desk #topbar .scn{max-width:none!important;margin:0!important;flex:1;min-width:0}
+body.desk #leftcol{grid-area:left;overflow-y:auto;border-right:1px solid var(--ln);background:var(--pn);min-height:0}
+body.desk #leftcol .pop{position:static!important;max-width:none!important;width:auto!important;max-height:none!important;overflow:visible!important;border:0!important;border-radius:0!important;background:transparent!important;padding:14px 16px 24px!important;box-shadow:none!important}
+body.desk #leftcol .pop .tabs{position:sticky;top:0;z-index:3;background:var(--pn);padding:8px 0;margin:0}
+body.desk #wrap{grid-area:map;height:auto!important;min-height:0}
+body.desk aside{grid-area:side;min-height:0}
+body.desk .foot{display:none!important}
+body.desk #mbsec .mb{position:static!important;display:flex!important;width:auto!important;background:transparent!important;border:0!important;padding:0!important;max-height:none!important;box-shadow:none!important}
+body.desk #mbsec .mb .mbl{display:block!important;margin-top:10px}
+body.desk #mbsec .mb button{white-space:normal}
+body.desk .dtipx{font-size:11.5px;line-height:1.45;color:var(--mu);margin:0 0 10px}
+body.desk .exitb{right:16px!important;top:14px!important}
+body.desk .vleg{right:14px;bottom:14px}
+body.desk .phase{top:70px}
+
+body.desk #toolsec{position:static!important;display:flex!important;width:auto!important;background:transparent!important;border:0!important;padding:0!important;margin:0 0 4px}
+body.desk #toolsec .mbr{width:100%}
 </style>
 </body></html>
