@@ -68,7 +68,7 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 <div class="mbl">Kaardil</div>
 <div class="mbr"><button id="vmap" class="tg" aria-pressed="true"><i></i>Liikuvad sõidukid</button></div>
 <div class="mbr"><button id="bmap" class="tg" aria-pressed="false"><i></i>Bussid</button></div>
-<div class="mbr"><button id="hfb" class="tg" aria-pressed="false"><i></i>Väli hoonetel (test)</button></div>
+<div class="mbr"><button id="hfb" class="tg" aria-pressed="false"><i></i>Värv hoonetel</button></div>
 <div class="mbl">Stsenaarium</div>
 <button id="feedb" hidden></button>
 <div class="mbr"><button id="gateb" class="tg" aria-pressed="false" title="Lennujaam 3,8 mln ja Vanasadam 8,3 mln reisijat aastas lisanduvad sihtkohtadena. Lennukid ja laevad liiguvad kaardi kella järgi: hommikul umbes 10 lendu tunnis, laev iga 30 min."><i></i>Lennujaam ja sadam<small style="display:block;margin-left:34px;color:var(--mu);font-size:10.5px">reisijad + lennukid, laevad</small></button></div>
@@ -154,7 +154,7 @@ $('pres').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.
 // kaart
 let INTRO=true;let FITALL=innerWidth<900;const LOWMEM=innerWidth<900||(navigator.deviceMemory||8)<=4||/iPhone|iPad|Android/i.test(navigator.userAgent);function fit(){const r=cv.getBoundingClientRect();cv.width=r.width*devicePixelRatio;cv.height=r.height*devicePixelRatio;if(FITALL&&cv.width>50&&cv.height>50){view.cx=541600;view.cy=6588300;view.s=Math.min(cv.width/18500,cv.height/11500);view.z=view.s/baseS()}else{if(!isFinite(view.z)||view.z<=0||view.z>200)view.z=1;view.s=baseS()*view.z}draw()}
 cv.addEventListener('pointerdown',()=>{FITALL=false});cv.addEventListener('wheel',()=>{FITALL=false},{passive:true});
-let HFILL=false,HFC=[null,null];function hfCtx(k){let c=HFC[k];if(!c){c=document.createElement('canvas');HFC[k]=c}if(c.width!==cv.width||c.height!==cv.height){c.width=cv.width;c.height=cv.height}const g=c.getContext('2d');g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-over';g.globalAlpha=1;g.clearRect(0,0,c.width,c.height);return g}
+let SPMX=0,HFILL=false,HFC=[null,null];function hfCtx(k){let c=HFC[k];if(!c){c=document.createElement('canvas');HFC[k]=c}if(c.width!==cv.width||c.height!==cv.height){c.width=cv.width;c.height=cv.height}const g=c.getContext('2d');g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-over';g.globalAlpha=1;g.clearRect(0,0,c.width,c.height);return g}
 let VOFF=0,MFX=null,MFA=0,MFTRY=0;const W2S=(x,y)=>[cv.width/2+(x-view.cx)*view.s,cv.height/2+VOFF-(y-view.cy)*view.s];
 const S2W=(px,py)=>[view.cx+(px-cv.width/2)/view.s,view.cy-(py-cv.height/2-VOFF)/view.s];
 function poly(arr,close){ctx.beginPath();for(const p of arr){p.forEach((q,i)=>{const[a,b]=W2S(q[0],q[1]);i?ctx.lineTo(a,b):ctx.moveTo(a,b)});if(close)ctx.closePath()}}
@@ -339,6 +339,7 @@ function drawScene(){if(READY)save();
   if(gShow&&vm!=='rahv'&&!RACE){let f=0,f0=0;for(let k=0;k<4;k++){const j=S.b[4*i+k];if(j<0)continue;const w=S.w[4*i+k];f+=w*gShow[j];f0+=w*F0[j]}
    if(vm==='pot'||vm==='flow'){if(f>FMIN){const t=Math.pow(Math.min((f-FMIN)/(FREF-FMIN),1),1.25);col=vm==='flow'?TPALD[Math.round(t*127)]:TPAL[Math.round(t*127)]}}
    else{const g=f0>0?100*(f/f0-1):0;if(g>0.5)col=TPAL[Math.round((0.12+0.88*Math.min(g/35,1))*127)]}}
+  if(vm==='rahv'&&!RACE&&S.p[i]>0){if(!SPMX){const a=[...S.p].filter(v=>v>0).sort((u,v)=>u-v);SPMX=a[Math.floor(a.length*0.985)]||1}col=TPAL[Math.round(Math.pow(Math.min(S.p[i]/SPMX,1),0.55)*127)]}
   let isB=false;if(!col){isB=true;if(!S.p[i])continue;const t=Math.min(Math.sqrt(S.p[i]/100),1);col=`rgba(150,165,185,${0.05+0.25*t})`}
   if(FX&&!isB){FX.globalAlpha=1-MFA;FX.fillStyle=col;FX.fillRect(a-sz/2,b-sz/2,sz*1.02,sz*1.02);if(MFA<=0)continue;if(!S.p[i])continue;const t=Math.min(Math.sqrt(S.p[i]/100),1);col=`rgba(150,165,185,${(0.05+0.25*t)*MFA})`}
   else if(MFA>0&&!isB){ctx.globalAlpha=1-MFA;ctx.fillStyle=col;ctx.fillRect(a-sz/2,b-sz/2,sz*0.92,sz*0.92);ctx.globalAlpha=1;if(!S.p[i])continue;const t=Math.min(Math.sqrt(S.p[i]/100),1);col=`rgba(150,165,185,${(0.05+0.25*t)*MFA})`}
@@ -803,10 +804,10 @@ if(innerWidth>900){const app=document.querySelector('.app'),aside=$('aside');
 // telefoni kiirlülitid kaardi all: väli, lennujaam ja sadam, Rail Baltica, tunnel, bussid
 function qtRender(){const q=$('qt');if(!q)return;const on=id=>$(id)&&$(id).getAttribute('aria-pressed')==='true';const tk=TUN?Object.keys(TUNS).find(k=>TUNS[k]===TUN):'';
  const tl={'':'Tunnel: ei',kesk:'Tunnel: Kesklinn',ylem:'Tunnel: Ülemiste',arh:'Tunnel: +Arh'}[tk||''];
- const it=[['hf',HFILL?'Väli: hoonetel':'Väli: ruudud',HFILL,'▦'],['gate','Lennujaam + sadam',on('gateb'),'✈'],['rb','Rail Baltica',on('rbb'),'═'],['tun',tl,!!TUN,'⇅'],['bus','Bussid',on('bmap'),'●']];
+ const fl=vm==='rahv'?(HFILL?'Inimesed hoonetel':'Inimesed: ruudud'):(HFILL?'Potentsiaal hoonetel':'Potentsiaal: ruudud');const it=[['hf',fl,HFILL||vm==='rahv','▦'],['gate','Lennujaam + sadam',on('gateb'),'✈'],['rb','Rail Baltica',on('rbb'),'═'],['tun',tl,!!TUN,'⇅'],['bus','Bussid',on('bmap'),'●']];
  q.innerHTML=it.map(([k,l,a,ic])=>`<button data-q="${k}" aria-pressed="${a}"><i>${ic}</i>${l}</button>`).join('')}
 $('qt').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.q;
- if(k==='hf')$('hfb').click();else if(k==='gate')$('gateb').click();else if(k==='rb')$('rbb').click();else if(k==='bus')$('bmap').click();
+ if(k==='hf'){const vb=m=>{const b=[...$('vms').children].find(x=>x.dataset.m===m);if(b)b.click()};if(vm!=='rahv'&&!HFILL)$('hfb').click();else if(vm!=='rahv'&&HFILL){vb('rahv')}else{if(HFILL)$('hfb').click();vb('pot')}}else if(k==='gate')$('gateb').click();else if(k==='rb')$('rbb').click();else if(k==='bus')$('bmap').click();
  else if(k==='tun'){const order=['','kesk','arh','ylem'],cur=TUN?Object.keys(TUNS).find(x=>TUNS[x]===TUN):'',nx=order[(order.indexOf(cur)+1)%order.length];setTun(nx||null)}
  setTimeout(qtRender,30)};
 ['hfb','gateb','rbb','bmap'].forEach(id=>$(id)&&$(id).addEventListener('click',()=>setTimeout(qtRender,30)));$('tunr').addEventListener('click',()=>setTimeout(qtRender,30));qtRender();
