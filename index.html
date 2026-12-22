@@ -357,9 +357,9 @@ function drawRace(){const dp=devicePixelRatio,t=(performance.now()-RACE.t0)/1000
   rows+=`<div class="rr${t>=T?' fin':''}">${isvg(micon(m.n),m.c)}<span class="rn">${m.n}</span><span class="ra" style="${/ümber/.test(act)&&t<T?'color:#FFE94A;font-weight:800':''}">${t>=T?'kohal ✓':(/ümber/.test(act)?'⇄ ':'')+act}</span><b>${fmt(tt,0)} min</b><div class="rb"><div style="width:${100*tt/RD.tmax}%;background:${m.c}"></div><div class="rt" style="left:${100*T/RD.tmax}%"></div></div></div>`});
  const clk=7*60+30+Math.min(t,RD.tmax);$('racein').innerHTML=`<div class="rh">${RD.name||'Kodu → TTÜ'} tipptunnil · kell <b>${String(Math.floor(clk/60)).padStart(2,'0')}:${String(Math.floor(clk%60)).padStart(2,'0')}</b></div>${rows}<div class="pf">uksest ukseni · animatsioon 1 s = ${RSPD} min</div>`;
  if(done&&t>RD.tmax+10)RACE.t0=performance.now()}
-function draw(){drawScene();if(SNAP.width!==cv.width||SNAP.height!==cv.height){SNAP.width=cv.width;SNAP.height=cv.height}sctx.drawImage(cv,0,0);if(!RACE)drawVeh();drawPWR()}
+function draw(){drawScene();if(SNAP.width!==cv.width||SNAP.height!==cv.height){SNAP.width=cv.width;SNAP.height=cv.height}sctx.drawImage(cv,0,0);if(!RACE&&!(EE&&view.z<0.35))drawVeh();drawPWR()}
 function drawScene(){if(READY)save();
- ctx.fillStyle='#161C24';ctx.fillRect(0,0,cv.width,cv.height);if(!D)return;
+ ctx.fillStyle='#161C24';ctx.fillRect(0,0,cv.width,cv.height);if(!D)return;eeDraw();if(EE&&view.z<0.35)return;
  ctx.fillStyle='#0B1824';poly(D.sea,1);ctx.fill();poly(D.lakes,1);ctx.fill();
  if(!SUB){buildSub();mkPal()}const sz=100*view.s,S=SUB,KU=vm==='rahv'&&HFILL&&KIMG&&!RACE,FX=HFILL&&!RACE&&!KU?hfCtx(0):null;
  for(let i=0;i<(KU?0:S.m);i++){const[a,b]=W2S(S.x[i],S.y[i]);if(a<-sz||b<-sz||a>cv.width+sz||b>cv.height+sz)continue;let col=null;
@@ -762,7 +762,7 @@ function drawLO(){if(!LO)return;const dp=devicePixelRatio,z=view.s/dp;
   ctx.font=`600 ${11*dp}px Archivo,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
   for(const s of LO.streets){const[x,y,ang]=s.l,[a,b]=W2S(x,y);if(a<0||b<0||a>cv.width||b>cv.height)continue;ctx.save();ctx.translate(a,b);ctx.rotate(-ang*Math.PI/180);ctx.lineWidth=3.5*dp;ctx.strokeStyle='rgba(14,17,22,.9)';ctx.strokeText(s.n,0,0);ctx.fillStyle='#F2EEE6';ctx.fillText(s.n,0,0);ctx.restore()}}
  ctx.font=`800 ${(view.z>1.8?15:12)*dp}px Archivo,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
- for(const d of LO.districts){const[a,b]=W2S(d.c[0],d.c[1]);const t=d.n.toUpperCase().split('').join(String.fromCharCode(8202));ctx.lineWidth=4*dp;ctx.strokeStyle='rgba(14,17,22,.75)';ctx.strokeText(t,a,b);ctx.fillStyle='rgba(242,238,230,.78)';ctx.fillText(t,a,b)}
+ for(const d of (view.z<0.6?[]:LO.districts)){const[a,b]=W2S(d.c[0],d.c[1]);const t=d.n.toUpperCase().split('').join(String.fromCharCode(8202));ctx.lineWidth=4*dp;ctx.strokeStyle='rgba(14,17,22,.75)';ctx.strokeText(t,a,b);ctx.fillStyle='rgba(242,238,230,.78)';ctx.fillText(t,a,b)}
  ctx.textAlign='left';ctx.textBaseline='alphabetic'}
 $('lor').onclick=e=>{const b=e.target.closest('button');if(!b)return;FITALL=false;const d=LO&&LO.districts.find(x=>x.n===b.dataset.lo);
  if(!d){view.cx=CYC.view[0];view.cy=CYC.view[1];view.s=Math.min(cv.width/(innerWidth<900?CYC.fw[0]:CYC.fw[1]),(cv.height-2*VOFF)/(innerWidth<900?CYC.fh[0]:CYC.fh[1]))}else{const[x0,y0,x1,y1]=d.b;view.cx=(x0+x1)/2;view.cy=(y0+y1)/2;view.s=Math.min(cv.width/((x1-x0)*1.1),(cv.height-2*VOFF)/((y1-y0)*1.1))}
@@ -919,6 +919,26 @@ function p2tOpen(){P2T.on=true;$('p2t').classList.add('open');p2tRender();draw()
 function p2tClose(){P2T.on=false;$('p2t').classList.remove('open');P2T.pick=false;draw()}
 if(CITY==='parnu'){$('p2t').addEventListener('click',e=>{if(e.target.id==='p2t'){P2T.pick=true;$('p2t').classList.remove('open')}});
  cv.addEventListener('click',e=>{if(!P2T.on)return;const r=cv.getBoundingClientRect(),dp=devicePixelRatio,[x,y]=S2W((e.clientX-r.left)*dp,(e.clientY-r.top)*dp);P2T.o=[x,y];e.stopImmediatePropagation();$('p2t').classList.add('open');p2tRender();draw()},true)}
+
+// Eesti koondkaart välja suumides: rannik, maakonnad, linnad, teise linna hooned, Rail Baltica skeem
+var EE=null,OTHI=null;var OTH=CITY==='parnu'?{src:'hooned_s.png',b:[521000,6569000,563000,6606000],n:'Tallinn'}:{src:'parnu/hooned_s.png',b:[517000,6460000,542000,6484000],n:'Pärnu'};
+fetch('ee.json').then(r=>r.json()).then(j=>{EE=j;draw()}).catch(()=>{});
+function eeOn(){return EE&&view.z<0.75}
+function eeDraw(){if(!eeOn())return;const dp=devicePixelRatio,al=Math.min(1,(0.75-view.z)/0.25);
+ ctx.save();ctx.globalAlpha=al;ctx.fillStyle='#0B1824';ctx.fillRect(0,0,cv.width,cv.height);ctx.fillStyle='#161C24';
+ ctx.beginPath();for(const r of EE.land){r.forEach((p,i)=>{const[a,b]=W2S(p[0],p[1]);i?ctx.lineTo(a,b):ctx.moveTo(a,b)});ctx.closePath()}ctx.fill();
+ ctx.strokeStyle='#3A414C';ctx.lineWidth=1*dp;ctx.stroke();ctx.strokeStyle='#262C36';ctx.beginPath();for(const r of EE.mk){r.forEach((p,i)=>{const[a,b]=W2S(p[0],p[1]);i?ctx.lineTo(a,b):ctx.moveTo(a,b)})}ctx.stroke();
+ if(!OTHI){OTHI=new Image();OTHI.onload=draw;OTHI.src=OTH.src}
+ if(OTHI.complete&&OTHI.naturalWidth){const[x0,y0,x1,y1]=OTH.b,[a,b]=W2S(x0,y1),[c,d]=W2S(x1,y0);ctx.globalAlpha=al*0.9;ctx.drawImage(OTHI,a,b,c-a,d-b);ctx.globalAlpha=al}
+ if(view.z<0.35&&BIMG){const[x0,y0,x1,y1]=D.bimg,[a,b]=W2S(x0,y1),[c,d]=W2S(x1,y0);ctx.globalAlpha=al*0.9;ctx.drawImage(BIMG,a,b,c-a,d-b);ctx.globalAlpha=al}
+ ctx.strokeStyle='#F2EEE6';ctx.lineWidth=2*dp;ctx.setLineDash([8*dp,5*dp]);ctx.beginPath();EE.rb.forEach((p,i)=>{const[a,b]=W2S(p[0],p[1]);i?ctx.lineTo(a,b):ctx.moveTo(a,b)});ctx.stroke();ctx.setLineDash([]);
+ {const[a,b]=W2S(536000,6528000);ctx.font=`700 ${11*dp}px Archivo,sans-serif`;ctx.fillStyle='#F2EEE6';ctx.textAlign='left';ctx.fillText('Rail Baltica · Tallinn–Pärnu 42 min',a+8*dp,b)}
+ ctx.textBaseline='middle';for(const[nm,x,y,k]of EE.cities){const[a,b]=W2S(x,y);if(a<-50||b<-50||a>cv.width+50||b>cv.height+50)continue;const me=nm===CYC.name,big=k||me;
+  ctx.fillStyle=me?'#E5489A':big?'#F2EEE6':'#8B93A0';ctx.beginPath();ctx.arc(a,b,(big?4:2.5)*dp,0,7);ctx.fill();ctx.font=`${big?800:600} ${(big?14:11)*dp}px Archivo,sans-serif`;ctx.textAlign='left';
+  ctx.strokeStyle='rgba(11,15,20,.85)';ctx.lineWidth=3*dp;const t=nm+(big&&!me&&(nm==='Pärnu'||nm==='Tallinn')?'  → ava':'');ctx.strokeText(t,a+7*dp,b);ctx.fillText(t,a+7*dp,b)}
+ ctx.restore()}
+cv.addEventListener('click',e=>{if(!eeOn()||DRAWING)return;const r=cv.getBoundingClientRect(),dp=devicePixelRatio,px=(e.clientX-r.left)*dp,py=(e.clientY-r.top)*dp;
+ for(const[nm,x,y,k]of EE.cities){if(!k||nm===CYC.name)continue;const[a,b]=W2S(x,y);if(Math.hypot(a-px,b-py)<40*dp||(px>a&&px<a+140*dp&&Math.abs(py-b)<14*dp)){e.stopImmediatePropagation();location.hash=nm==='Pärnu'?'parnu':'';location.reload();return}}},true);
 $('jbtn').onclick=$('fabj').onclick=()=>{JOUR?jourEnd():jourStart()};$('jstop').onclick=jourEnd;
 
 }
